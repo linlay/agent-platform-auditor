@@ -1,0 +1,21 @@
+{
+  "views": {
+    "summary": {
+      "title": "结构化结果卡",
+      "description": "展示本地结构化交卷结果。",
+      "renderer": "html",
+      "usage": [
+        "display"
+      ],
+      "entry": "views/summary.html",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

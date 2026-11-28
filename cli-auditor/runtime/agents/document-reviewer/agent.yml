@@ -1,0 +1,14 @@
+key: document-reviewer
+name: 文档审阅员
+mode: GENERAL
+engine: native
+description: 核对需求、证据和未完成的验收条目。
+promptFile: SYSTEM.md
+modelConfig:
+  modelKey: audit-review
+skillConfig:
+  skills:
+    - document-checklist
+connectorConfig:
+  connectors:
+    - review-board

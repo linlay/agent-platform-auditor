@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"slices"
 	"strings"
 	"time"
@@ -36,16 +35,13 @@ func (s *server) free(w http.ResponseWriter, r *http.Request) {
 		problem(w, err)
 		return
 	}
-	if t.ID != "fixture" && !input.Draft && !input.ConfirmInstance {
-		problem(w, fmt.Errorf("请确认真实实例的运行范围"))
-		return
-	}
 	c, err := input.definition(t)
 	if err != nil {
 		problem(w, err)
 		return
 	}
 	if input.Draft {
+		c.Steps[0].Argv = localArgv(c.Steps[0].Argv, t.RuntimeDir)
 		write(w, 200, c)
 		return
 	}
@@ -53,8 +49,8 @@ func (s *server) free(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f freeInput) definition(t audit.Target) (audit.Case, error) {
-	c := audit.Case{ID: "free-" + f.Command, Title: "自由测试 " + f.Command, Purpose: "查看 CLI 进程和协议证据", Source: "自由测试表单"}
-	step := audit.Step{Literal: true, Argv: []string{f.Command}, Stdin: f.Stdin, Readback: t.ID != "fixture" && f.Command == "query"}
+	c := audit.Case{ID: "free-" + f.Command, Title: "自由测试 " + f.Command, Purpose: "查看 CLI 输入与输出", Source: "自由测试表单"}
+	step := audit.Step{Literal: true, Argv: []string{f.Command}, Stdin: f.Stdin, Readback: f.Command == "query"}
 	fail := func(message string) (audit.Case, error) { return c, fmt.Errorf("%s", message) }
 	add := func(key, value string) {
 		if value != "" {
@@ -68,7 +64,7 @@ func (f freeInput) definition(t audit.Target) (audit.Case, error) {
 		}
 		add("timeout", f.Timeout)
 	}
-	if f.Agent == "" && t.ID == "fixture" {
+	if f.Agent == "" {
 		f.Agent = t.Agent
 	}
 	switch f.Command {
@@ -91,9 +87,6 @@ func (f freeInput) definition(t audit.Target) (audit.Case, error) {
 	case "query", "execute":
 		if strings.TrimSpace(f.Agent) == "" {
 			return fail("填写 Agent key")
-		}
-		if t.ID != "fixture" && (t.Agent == "" || t.Agent != f.Agent) {
-			return fail("只可使用连接中指定的测试 Agent")
 		}
 		if f.AccessLevel != "" && !slices.Contains([]string{"default", "ask_for_approval", "auto_approve", "full_access"}, f.AccessLevel) {
 			return fail("请选择支持的权限档")
@@ -184,24 +177,6 @@ func (f freeInput) definition(t audit.Target) (audit.Case, error) {
 		}
 	default:
 		return fail("请选择命令")
-	}
-	if t.ID != "fixture" {
-		secret := os.Getenv(t.TokenEnv)
-		if secret != "" {
-			for _, arg := range step.Argv {
-				if strings.Contains(arg, secret) {
-					return fail("参数包含连接凭据")
-				}
-			}
-			if strings.Contains(step.Stdin, secret) {
-				return fail("stdin 包含连接凭据")
-			}
-			for _, sample := range c.Samples {
-				if strings.Contains(string(sample.Data), secret) {
-					return fail("样本包含连接凭据")
-				}
-			}
-		}
 	}
 	c.Steps = []audit.Step{step}
 	err := audit.ValidateCase(&c)

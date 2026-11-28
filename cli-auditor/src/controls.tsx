@@ -1,6 +1,7 @@
-import { Check, ChevronDown, X } from "lucide-react"
-import { useEffect, useId, useRef, useState } from "react"
+import { Check, ChevronDown, CircleAlert, X } from "lucide-react"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import type { KeyboardEvent, ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { labels } from "./domain"
 
 type Option = { value: string; label: string; disabled?: boolean }
@@ -55,6 +56,43 @@ export function Select({label,value,options,onChange,disabled,hideLabel}:{
         aria-disabled={o.disabled||undefined} className={i===focus?"highlight":undefined} onMouseDown={e=>e.preventDefault()}
         onMouseMove={()=>{if(!o.disabled)setFocus(i)}} onClick={()=>{if(!o.disabled) choose(i)}}><span>{o.label}</span>{i===selected && <Check size={15}/>}</li>)}
     </ul>}
+  </div>
+}
+
+export function HelpTip({label,children}:{label:string;children:ReactNode}){
+  const id=useId()
+  const root=useRef<HTMLDivElement>(null)
+  const button=useRef<HTMLButtonElement>(null)
+  const note=useRef<HTMLDivElement>(null)
+  const [open,setOpen]=useState(false)
+  useLayoutEffect(()=>{
+    if(!open)return
+    const align=()=>{
+      const anchor=button.current?.getBoundingClientRect()
+      const bounds=note.current?.getBoundingClientRect()
+      if(!anchor || !bounds || !note.current)return
+      note.current.style.left=`${Math.max(12,Math.min(anchor.left,innerWidth-bounds.width-12))}px`
+      const below=anchor.bottom+6
+      note.current.style.top=`${below+bounds.height<=innerHeight-12?below:Math.max(12,anchor.top-bounds.height-6)}px`
+    }
+    align()
+    window.addEventListener("resize",align)
+    window.addEventListener("scroll",align,true)
+    return()=>{window.removeEventListener("resize",align);window.removeEventListener("scroll",align,true)}
+  },[open])
+  useEffect(()=>{
+    if(!open)return
+    const closeOutside=(event:PointerEvent)=>{
+      if(event.target instanceof Node && !root.current?.contains(event.target) && !note.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener("pointerdown",closeOutside)
+    return()=>document.removeEventListener("pointerdown",closeOutside)
+  },[open])
+  return <div ref={root} className="help-tip"
+    onKeyDown={event=>{if(event.key==="Escape" && open){event.preventDefault();event.stopPropagation();setOpen(false);button.current?.focus()}else if(event.key==="Tab")setOpen(false)}}>
+    <button ref={button} type="button" className="icon ghost" aria-label={label} aria-expanded={open} aria-controls={open?id:undefined}
+      onClick={()=>setOpen(value=>!value)}><CircleAlert aria-hidden="true"/></button>
+    {open && createPortal(<div ref={note} id={id} className="help-popover" role="note">{children}</div>,document.body)}
   </div>
 }
 

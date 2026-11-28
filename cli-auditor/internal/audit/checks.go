@@ -115,6 +115,9 @@ func Observe(o *Observation, step Step) {
 	switch {
 	case c == 4 && step.Argv[0] == "query":
 		o.PlatformState = "awaiting"
+		if argument(o.Process.Argv, "--runtime-dir") != "" {
+			o.PlatformState = "human-input-exit"
+		}
 	case c == 4 && step.Argv[0] == "execute":
 		o.PlatformState = "approval-required"
 	case eventType == "run.cancel" || strings.Contains(o.Process.Stderr.Text, "run.cancel"):

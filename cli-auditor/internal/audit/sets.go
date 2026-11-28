@@ -72,7 +72,7 @@ func LoadSuites(dir string) ([]Suite, error) {
 		if err = json.Unmarshal(data, &suite); err != nil {
 			return nil, err
 		}
-		if !ValidID(suite.ID) || ids[suite.ID] || suite.Title == "" || (suite.Environment != "fixture" && suite.Environment != "instance") {
+		if !ValidID(suite.ID) || ids[suite.ID] || suite.Title == "" || !slices.Contains([]string{"fixture", "instance", "workspace"}, suite.Environment) {
 			return nil, fmt.Errorf("invalid testset: %s", entry.Name())
 		}
 		ids[suite.ID] = true

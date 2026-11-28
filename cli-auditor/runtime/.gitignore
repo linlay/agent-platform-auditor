@@ -1,0 +1,10 @@
+/*
+!/.gitignore
+!/README.md
+!/configs/
+!/agents/
+!/registries/
+!/skills-center/
+!/connectors-center/
+/registries/providers/*.local.yml
+/registries/providers/*.local.yaml

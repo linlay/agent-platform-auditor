@@ -1,0 +1,6 @@
+key: audit-review
+name: 本地审阅
+provider: auditor-local
+protocol: OPENAI
+modelId: audit-review
+isFunction: false

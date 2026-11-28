@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -37,7 +40,7 @@ func TestLocalHTTPPolicyAndRoutes(t *testing.T) {
 
 func TestFreeArgumentConstruction(t *testing.T) {
 	f := freeInput{Command: "query", Agent: "review", Format: "json", Message: "--this is input", MessageMode: "position", Stdin: "pipe", Planning: "false", References: "[]"}
-	c, err := f.definition(audit.Target{ID: "fixture", Agent: "review"})
+	c, err := f.definition(audit.Target{ID: workspaceID, Agent: "review"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,10 +51,7 @@ func TestFreeArgumentConstruction(t *testing.T) {
 	if c.Steps[0].Stdin != "pipe" || len(c.Steps[0].Checks) != 0 {
 		t.Fatal(c)
 	}
-	f.Agent = "unsafe"
-	if _, err = f.definition(audit.Target{ID: "real", Agent: "designated"}); err == nil {
-		t.Fatal("accepted an undesignated instance Agent")
-	}
+
 }
 
 func TestOutputCaptureAndRedaction(t *testing.T) {
@@ -70,5 +70,36 @@ func TestOutputCaptureAndRedaction(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1/", nil)
 	if req.Host != "127.0.0.1" {
 		t.Fatal(req.Host)
+	}
+}
+
+func TestManagedRuntimeArgument(t *testing.T) {
+	for _, test := range []struct{ input, want []string }{
+		{[]string{"query", "--agent", "test", "Message"}, []string{"query", "--runtime-dir=/owned", "--agent", "test", "Message"}},
+		{[]string{"catalog", "agent", "show", "test", "--timeout", "4s"}, []string{"catalog", "agent", "show", "test", "--runtime-dir=/owned", "--timeout", "4s"}},
+		{[]string{"catalog", "agent", "list"}, []string{"catalog", "agent", "list", "--runtime-dir=/owned"}},
+		{[]string{"catalog", "--help"}, []string{"catalog", "--help"}},
+	} {
+		if got := localArgv(test.input, "/owned"); !reflect.DeepEqual(got, test.want) {
+			t.Fatalf("%v: %v", test.input, got)
+		}
+	}
+}
+
+func TestLocalTranscriptIsScopedToTheRun(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "chats"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	data := `{"_type":"query","chatId":"chat","runId":"wanted"}
+{"_type":"react","chatId":"chat","runId":"other","messages":[{"role":"assistant","content":[{"type":"text","text":"wrong"}]}]}
+{"_type":"react","chatId":"chat","runId":"wanted","messages":[{"role":"assistant","content":[{"type":"text","text":"expected"}]}]}
+`
+	if err := os.WriteFile(filepath.Join(root, "chats", "chat.jsonl"), []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	result := readLocalRun(root, audit.Identity{ChatID: "chat", RunID: "wanted"}).(map[string]any)
+	if result["persisted"] != true || result["assistantText"] != "expected" {
+		t.Fatal(result)
 	}
 }

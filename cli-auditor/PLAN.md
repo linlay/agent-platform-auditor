@@ -1,5 +1,7 @@
 # Platform CLI Auditor 实施方案
 
+> 当前实现已切换为独立 CLI。日常执行和验收命令见 [README](README.md)，下文记录原 HTTP 方案。
+
 2026-11-28 · 方案阶段 · 目标目录为 `agent-platform-auditor/cli-auditor/`。
 
 开发一个本地 Web 审核台，让维护者选一条用例、运行真实的 `agent-platform` 二进制，并在同一页回答三个问题：传给 CLI 的输入是什么，CLI 和目标实例实际做了什么，哪一条约定得到满足或发生偏差。首版覆盖无头客户端的 `catalog`、`query`、`execute`。沿用 Shell AST Auditor 的用例、冻结快照、历史对比与报告工作流。审核结论由 Auditor 给出，Agent 的运行权限和人工审批仍由目标 Platform 管理。

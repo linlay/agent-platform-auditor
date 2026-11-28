@@ -7,9 +7,11 @@ export type Step = { argv: string[]; stdin?: string; checks?: Check[]; fixture?:
 export type Case = { id: string; title: string; purpose: string; source: string; requires?: string[]; steps: Step[]; samples?: Sample[] }
 export type TestsetEntry = { id: string; title: string; description: string; environment: string; count: number }
 export type Testset = TestsetEntry & { cases: Case[] }
-export type Target = { id: string; label: string; endpoint?: string; credentialSource?: string; agent?: string; version?: string; available: boolean }
-export type Binary = { path: string; version?: string; sha256?: string; sourceRevision?: string; sourceVersion?: string; os: string; arch: string; capabilities: Record<string, boolean>; error?: string }
-export type Health = { binary: Binary; targets: Target[] }
+export type Target = { id: string; label: string; endpoint?: string; credentialSource?: string; agent?: string; version?: string; available: boolean; runtimeDir?: string; error?: string; mode?: string }
+export type Binary = { path: string; version?: string; sha256?: string; sourceRevision?: string; sourceVersion?: string; sourceModified?: boolean; os: string; arch: string; capabilities: Record<string, boolean>; error?: string }
+export type Health = { binary: Binary; targets: Target[]; defaultTestset?: string; demoModelError?: string }
+export type CatalogEntry = { id: string; name: string; mode?: string; model?: string }
+export type WorkspaceCatalog = Record<"agents" | "models" | "skills" | "connectors", CatalogEntry[]>
 export type Identity = { chatId?: string; runId?: string; awaitingId?: string; requestId?: string }
 export type Summary = { status: Status; reason?: string; exitCodes: (number | null)[]; durationMs: number; pending?: Identity[] }
 export type Channel = { text: string; bytes: number; truncated?: boolean; binary?: string }
@@ -29,7 +31,7 @@ export type Comparison = { id: string; baseRunId: string; targetRunId: string; c
 export const labels: Record<string, string> = {
   pass:"通过", fail:"失败", observe:"仅观察", insufficient:"证据不足", skipped:"待验收", pending:"未运行",
   completed:"已完成", running:"运行中", cancelling:"取消中", cancelled:"已取消", interrupted:"已中断", error:"错误",
-  unknown:"未确认", awaiting:"待人工处理", "approval-required":"需要审批", "run-cancelled":"Run 已取消", "run-error":"Run 错误", "business-failure":"业务交卷失败", "interrupt-requested":"已请求中断",
+  unknown:"未确认", awaiting:"待人工处理", "human-input-exit":"需人工输入，CLI 已退出", "approval-required":"需要审批", "run-cancelled":"Run 已取消", "run-error":"Run 错误", "business-failure":"业务交卷失败", "interrupt-requested":"已请求中断",
   added:"新增", removed:"移除", regression:"通过转失败", fixed:"失败转通过", changed:"实际变化", unchanged:"结果相同",
   "same-failure":"结果相同，两次均失败", "input-changed":"定义变化", "environment-changed":"环境变化",
   argv:"参数", stdin:"stdin", samples:"样本", schema:"Schema", expectations:"预期", execution:"执行方式", capabilities:"能力前提", binary:"被测版本", environment:"环境", actual:"实际", duration:"耗时",

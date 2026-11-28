@@ -291,6 +291,9 @@ func (m *Manager) Export(id, format string) ([]byte, string, error) {
 	}
 	if r.Target.ID != "fixture" {
 		report.Scope = "真实实例。包含参数与脱敏的 stdin、输出和回读节选、附件摘要。复现需要同一连接、测试 Agent、模型和审批权限。"
+		if r.Target.Mode == "local" {
+			report.Scope = "独立 CLI。包含参数、标准流和本地 Run 记录节选，以及附件摘要。"
+		}
 		for i := range report.Run.Cases {
 			steps := slices.Clone(report.Run.Cases[i].Steps)
 			for j := range steps {

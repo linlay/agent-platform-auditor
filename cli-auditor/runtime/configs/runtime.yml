@@ -1,0 +1,8 @@
+auth:
+  enabled: false
+container-hub:
+  enabled: false
+automation:
+  enabled: false
+memory:
+  enabled: false

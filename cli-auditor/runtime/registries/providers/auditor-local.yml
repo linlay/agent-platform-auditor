@@ -1,0 +1,3 @@
+key: auditor-local
+baseUrl: http://127.0.0.1:5189
+apiKey: cli-auditor-local-model

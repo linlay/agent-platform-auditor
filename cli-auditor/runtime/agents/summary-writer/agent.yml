@@ -1,0 +1,11 @@
+key: summary-writer
+name: 摘要整理员
+mode: GENERAL
+engine: native
+description: 整理输入的摘要和后续事项。
+promptFile: SYSTEM.md
+modelConfig:
+  modelKey: audit-chat
+skillConfig:
+  skills:
+    - document-checklist

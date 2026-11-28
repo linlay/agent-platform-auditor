@@ -1,0 +1,17 @@
+key: data-extractor
+name: 数据提取员
+mode: EXECUTOR
+engine: native
+description: 识别输入中的字段并交卷。
+promptFile: SYSTEM.md
+modelConfig:
+  modelKey: audit-structured
+skillConfig:
+  skills:
+    - structured-output
+connectorConfig:
+  connectors:
+    - result-card
+toolConfig:
+  tools:
+    - result_submit

@@ -1,0 +1,6 @@
+key: audit-chat
+name: 本地对话
+provider: auditor-local
+protocol: OPENAI
+modelId: audit-chat
+isFunction: false

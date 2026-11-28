@@ -1,0 +1,6 @@
+key: audit-reason
+name: 本地分析
+provider: auditor-local
+protocol: OPENAI
+modelId: audit-reason
+isFunction: false

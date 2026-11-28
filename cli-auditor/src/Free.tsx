@@ -1,8 +1,9 @@
 import { FileDown, Code2, Paperclip } from "lucide-react"
 import { useRef, useState } from "react"
-import { Code, Select } from "./controls"
+import type { ReactNode } from "react"
+import { Code, HelpTip, Select } from "./controls"
 import { api, issue, pretty } from "./domain"
-import type { Case, Command, Target } from "./domain"
+import type { Case, Command, Target, WorkspaceCatalog } from "./domain"
 
 type Fields = {
   command:Command;resource:string;action:string;agent:string;chat:string;model:string;format:string;message:string;messageMode:string;
@@ -12,13 +13,12 @@ type Upload={file:File;field:string}
 const initial:Fields={command:"query",resource:"agent",action:"list",agent:"review",chat:"",model:"",format:"json",message:"请回复 CLI_AUDIT_OK。",messageMode:"flag",stdin:"",timeout:"",accessLevel:"",skills:"",references:"",requestId:"",planning:"",editing:"",schema:'{"type":"object","properties":{"marker":{"type":"string"}},"required":["marker"]}',inputMode:"",input:""}
 const opts=(items:string[])=>items.map(v=>({value:v,label:v||"省略"}))
 const errorsFor:Partial<Record<keyof Fields,string>>={agent:"填写 Agent key",message:"填写消息",schema:"输出 Schema 必须是 JSON 对象",input:"输入必须是有效 JSON",stdin:"stdin 必须是有效 JSON",references:"引用必须是 JSON 数组",timeout:"时长示例为 30s"}
-export function Free({target,busy,enabled,onRun}:{target:Target;busy:boolean;enabled:boolean;onRun:(body:unknown)=>Promise<void>}){
+export function Free({target,catalog,busy,enabled,cancel,onRun}:{target:Target;catalog?:WorkspaceCatalog;busy:boolean;enabled:boolean;cancel?:ReactNode;onRun:(body:unknown)=>Promise<void>}){
   const [fields,setFields]=useState<Fields>(()=>({...initial,agent:target.agent??""}))
   const [uploads,setUploads]=useState<Upload[]>([])
   const [draft,setDraft]=useState<Case>()
   const [draftError,setDraftError]=useState("")
   const [invalid,setInvalid]=useState<keyof Fields>()
-  const [confirm,setConfirm]=useState(false)
   const form=useRef<HTMLFormElement>(null)
   function change<K extends keyof Fields>(key:K,value:Fields[K]){
     setFields(old=>({...old,[key]:value,...(key==="command"?{format:value==="catalog"?"":"json"}:{})}))
@@ -48,7 +48,7 @@ export function Free({target,busy,enabled,onRun}:{target:Target;busy:boolean;ena
         for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
         return {name:u.file.name,field:u.field,data:btoa(binary)}
       }))
-      const input={...fields,files,targetId:target.id,confirmInstance:confirm,operationId:crypto.randomUUID()}
+      const input={...fields,files,targetId:target.id,operationId:crypto.randomUUID()}
       if(run) await onRun(input)
       else setDraft(await api<Case>("/free",{...input,draft:true}))
     }catch(error){setDraftError(issue(error))}
@@ -61,18 +61,24 @@ export function Free({target,busy,enabled,onRun}:{target:Target;busy:boolean;ena
   }
   const select=(key:keyof Fields,label:string,values:string[])=> <div className="form-field"><span>{label}</span>
     <Select label={label} value={fields[key]} options={opts(values)} onChange={v=>change(key,v as never)}/></div>
+  const agentField=(label:string)=>catalog && catalog.agents.length ? <div className="form-field"><span>{label}</span>
+    <Select label={label} value={fields.agent} options={catalog.agents.map(a=>({value:a.id,label:a.name||a.id}))} onChange={value=>change("agent",value)}/></div> : field("agent",label)
+  const modelField=catalog && catalog.models.length ? <div className="form-field"><span>模型</span>
+    <Select label="模型" value={fields.model} options={[{value:"",label:"Agent 默认"},...catalog.models.map(m=>({value:m.id,label:m.name||m.id}))]} onChange={value=>change("model",value)}/></div> : field("model","模型 key")
   const preview=draft?.steps[0].argv
-  const blocked=busy || !enabled || (target.id!=="fixture" && !confirm)
-  return <section className="panel ordinary free-panel">
-    <div className="section-title"><div><h1>自由测试</h1><p>构造 CLI 参数并查看进程证据。结果标记为「仅观察」。</p></div></div>
-    <form ref={form} className="form-grid" onSubmit={e=>{e.preventDefault();if(!blocked)void prepare(true)}}>
+  const blocked=busy || !enabled
+  return <section className="panel free-panel">
+    <header className="page-heading"><div className="title-with-help"><h1>自由测试</h1><HelpTip label="查看自由测试说明">自由运行保存 CLI 输出，结果标为仅观察。</HelpTip></div>
+      {cancel && <div className="page-heading-actions">{cancel}</div>}
+    </header>
+    <form ref={form} className="form-grid free-form" onSubmit={e=>{e.preventDefault();if(!blocked)void prepare(true)}}>
       {select("command","子命令",["query","execute","catalog"])}
       {fields.command==="catalog" ? <>
         <div className="form-field"><span>资源</span><Select label="资源" value={fields.resource} options={opts(["agent","model","connector","skill"])} onChange={v=>{change("resource",v);if(v!=="agent")change("action","list")}}/></div>
         {select("action","操作",fields.resource==="agent"?["list","show"]:["list"])}
-        {(fields.resource!=="agent" || fields.action==="show") && field("agent","Agent key")}
+        {(fields.resource!=="agent" || fields.action==="show") && agentField("Agent key")}
       </> : <>
-        {field("agent","Agent key *")}{select("format","输出格式",fields.command==="query"?["text","json","jsonl"]:["output","json"])}
+        {agentField("Agent key *")}{select("format","输出格式",fields.command==="query"?["text","json","jsonl"]:["output","json"])}
         {field("chat","Chat ID")}{select("accessLevel","权限档",["","default","ask_for_approval","auto_approve","full_access"])}
         <div className="form-field"><span>消息传入方式</span><Select label="消息传入方式" value={fields.messageMode} options={[{value:"flag",label:"--message"},{value:"position",label:"位置参数"}]} onChange={v=>change("messageMode",v)}/></div>
         {field("message","任务消息",true)}
@@ -80,7 +86,7 @@ export function Free({target,busy,enabled,onRun}:{target:Target;busy:boolean;ena
         {(fields.command==="query" || fields.inputMode==="stdin") && field("stdin","标准输入 stdin",true)}
         <details className="full more-form"><summary>更多参数</summary><div className="form-grid">
           {field("requestId","Request ID")}{field("skills","技能 ID 列表 / none")}
-          {fields.command==="query" && <>{field("model","模型 key")}{select("planning","规划模式",["","true","false"])}{select("editing","编辑模式",["","true","false"])}</>}
+          {fields.command==="query" && <>{modelField}{select("planning","规划模式",["","true","false"])}{select("editing","编辑模式",["","true","false"])}</>}
           {field("references","引用 JSON",true)}
         </div></details>
         <div className="full attachment"><label className="file-picker"><Paperclip/><span>添加本地附件</span><input type="file" multiple onChange={e=>{
@@ -89,17 +95,16 @@ export function Free({target,busy,enabled,onRun}:{target:Target;busy:boolean;ena
         {uploads.map((u,i)=><div key={i} className="upload-row"><span className="mono">{u.file.name}</span>{fields.command==="execute" && <input className="field" aria-label={`附件 ${i+1} 字段`} value={u.field} onChange={e=>uploadChange(uploads.map((v,j)=>j===i?{...v,field:e.target.value}:v))}/>}
           <button type="button" onClick={()=>uploadChange(uploads.filter((_,j)=>i!==j))}>移除</button></div>)}</div>
       </>}
-      {field("timeout","超时 · 例如 30s")}
-      {target.id!=="fixture" && <label className="checkbox-row full"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>确认目标为 {target.label}，Agent 为 {fields.agent || "目录请求"}，权限为 {fields.accessLevel || "目标默认"}。Query / Execute 可能创建或更新 Chat，并上传所选附件。</label>}
+      {field("timeout","超时")}
       <div className="full form-evidence">
         <div className="split"><h3>参数数组</h3><button type="button" onClick={()=>void prepare(false)}><Code2/> 预览参数</button></div>
-        {preview ? <Code label="参数数组预览" value={pretty(preview)}/> : <p className="muted">预览会使用与进程调用相同的参数构造逻辑。</p>}
+        {preview && <Code label="参数数组预览" value={pretty(preview)}/>}
         {draftError && <p role="alert" className="field-error">{draftError}</p>}
       </div>
       <div className="full actions">
         <button className="primary processing" type="submit" disabled={blocked} aria-busy={busy}>{busy?"处理中…":"运行命令"}</button>
         {draft && <button type="button" onClick={()=>download(draft)}><FileDown/> 导出用例草稿</button>}
-        {!enabled && <span className="muted">需要可用 CLI 和目标连接。</span>}
+        {!enabled && <span className="muted">独立 CLI 不可用。</span>}
       </div>
     </form>
   </section>

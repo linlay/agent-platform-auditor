@@ -1,0 +1,8 @@
+{
+  "id": "review-board",
+  "name": "审阅记录板",
+  "description": "展示本地文档审阅和事件分诊结果。",
+  "version": "1.0.0",
+  "type": "view",
+  "authMode": "none"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "workspace",
+  "title": "独立 CLI 工作区",
+  "description": "核对本地目录、模型切换、续聊与交卷。",
+  "environment": "workspace"
+}

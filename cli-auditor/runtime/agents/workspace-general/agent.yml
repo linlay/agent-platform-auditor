@@ -1,0 +1,11 @@
+key: workspace-general
+name: 工作区助手
+mode: GENERAL
+engine: native
+description: 一般问答与多轮会话。
+promptFile: SYSTEM.md
+modelConfig:
+  modelKey: audit-chat
+skillConfig:
+  skills:
+    - workspace-guide

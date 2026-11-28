@@ -138,6 +138,7 @@ type Binary struct {
 	SHA256         string          `json:"sha256,omitempty"`
 	SourceRevision string          `json:"sourceRevision,omitempty"`
 	SourceVersion  string          `json:"sourceVersion,omitempty"`
+	SourceModified bool            `json:"sourceModified,omitempty"`
 	OS             string          `json:"os"`
 	Arch           string          `json:"arch"`
 	Capabilities   map[string]bool `json:"capabilities"`
@@ -145,14 +146,17 @@ type Binary struct {
 }
 
 type Target struct {
-	ID        string `json:"id"`
-	Label     string `json:"label"`
-	URL       string `json:"-"`
-	Endpoint  string `json:"endpoint,omitempty"`
-	TokenEnv  string `json:"credentialSource,omitempty"`
-	Agent     string `json:"agent,omitempty"`
-	Version   string `json:"version,omitempty"`
-	Available bool   `json:"available"`
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	URL        string `json:"-"`
+	Endpoint   string `json:"endpoint,omitempty"`
+	TokenEnv   string `json:"credentialSource,omitempty"`
+	Agent      string `json:"agent,omitempty"`
+	Version    string `json:"version,omitempty"`
+	Available  bool   `json:"available"`
+	RuntimeDir string `json:"runtimeDir,omitempty"`
+	Mode       string `json:"mode,omitempty"`
+	Error      string `json:"error,omitempty"`
 }
 
 type Run struct {

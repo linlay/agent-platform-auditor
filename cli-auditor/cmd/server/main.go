@@ -10,12 +10,10 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -31,35 +29,8 @@ type server struct {
 	targets   []audit.Target
 	suites    []audit.Suite
 	manager   *audit.Manager
-}
-
-type connection struct{ ID, Label, URL, TokenEnv, Agent, Version string }
-
-var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-
-func targets(file string) ([]audit.Target, error) {
-	out := []audit.Target{{ID: "fixture", Label: "本机受控服务", Agent: "review", Available: true, Version: "fixture-v2"}}
-	data, err := os.ReadFile(file)
-	if errors.Is(err, os.ErrNotExist) {
-		return out, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var input []connection
-	if err = json.Unmarshal(data, &input); err != nil {
-		return nil, err
-	}
-	ids := map[string]bool{"fixture": true}
-	for _, c := range input {
-		u, err := url.Parse(c.URL)
-		if !audit.ValidID(c.ID) || ids[c.ID] || c.Label == "" || err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (c.TokenEnv != "" && !envName.MatchString(c.TokenEnv)) || strings.HasPrefix(c.Agent, "-") {
-			return nil, fmt.Errorf("连接配置无效，检查 id、label、url、tokenEnv 和 agent")
-		}
-		ids[c.ID] = true
-		out = append(out, audit.Target{ID: c.ID, Label: c.Label, URL: c.URL, Endpoint: u.Scheme + "://" + u.Host, TokenEnv: c.TokenEnv, Agent: c.Agent, Version: c.Version, Available: c.TokenEnv == "" || os.Getenv(c.TokenEnv) != ""})
-	}
-	return out, nil
+	cliGate   chan struct{}
+	demoError string
 }
 
 func cliPath(root, source string) string {
@@ -70,6 +41,10 @@ func cliPath(root, source string) string {
 		name := "agent-platform"
 		if runtime.GOOS == "windows" {
 			name += ".exe"
+		}
+		candidate := filepath.Join(root, "bin", strings.TrimSuffix(name, ".exe")+"-local"+filepath.Ext(name))
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
 		}
 		near := filepath.Join(root, "..", "..", "agent-platform", "build", "local", "backend", name)
 		if _, err := os.Stat(near); err == nil {
@@ -92,7 +67,7 @@ func main() {
 	project := flag.String("project", ".", "CLI Auditor project directory")
 	results := flag.String("results", "", "results directory (defaults to project/results)")
 	binary := flag.String("cli", "", "path to agent-platform")
-	connections := flag.String("connections", "", "local connection JSON path")
+	demoModel := flag.Bool("demo-model", false, "serve the built-in local model provider")
 	flag.Parse()
 	host, _, err := net.SplitHostPort(*addr)
 	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {
@@ -106,9 +81,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if *connections == "" {
-		*connections = filepath.Join(root, "connections.json")
-	}
 	if *results == "" {
 		*results = filepath.Join(root, "results")
 	}
@@ -116,17 +88,42 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := &server{root: root}
-	if s.suites, err = audit.LoadSuites(filepath.Join(root, "testsets")); err != nil {
+	s := &server{root: root, cliGate: make(chan struct{}, 1)}
+	allSuites, err := audit.LoadSuites(filepath.Join(root, "testsets"))
+	if err != nil {
 		log.Fatal(err)
 	}
-	if s.targets, err = targets(*connections); err != nil {
-		log.Fatal(err)
+	for _, suite := range allSuites {
+		if suite.Environment == "workspace" {
+			s.suites = append(s.suites, suite)
+		}
 	}
 	s.binary, s.cli = inspect(cliPath(root, *binary), *results)
+	target := audit.Target{ID: workspaceID, Label: "本地 CLI", Agent: "workspace-general", RuntimeDir: filepath.Join(root, "runtime"), Version: s.binary.Version, Mode: "local"}
+	switch {
+	case s.binary.Error != "":
+		target.Error = s.binary.Error
+	case !s.binary.Capabilities["local-runtime"]:
+		target.Error = "当前二进制不支持独立 --runtime-dir"
+	default:
+		target.Available = true
+	}
+	s.targets = []audit.Target{target}
 	if s.manager, err = audit.NewManager(*results, s.execute); err != nil {
 		log.Fatal(err)
 	}
+	var demoError string
+	if *demoModel && target.Available {
+		closeDemo, err := startDemoModel()
+		if err != nil {
+			demoError = fmt.Sprintf("本地演示模型 %s 无法启动：%v", workspaceModelAddress, err)
+			log.Print(demoError)
+		}
+		if closeDemo != nil {
+			defer closeDemo()
+		}
+	}
+	s.demoError = demoError
 	httpServer := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -190,8 +187,9 @@ func (s *server) target(id string) (audit.Target, error) {
 func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		write(w, 200, map[string]any{"app": "cli-auditor", "projectRoot": s.root, "pid": os.Getpid(), "binary": s.binary, "targets": s.targets})
+		write(w, 200, map[string]any{"app": "cli-auditor", "projectRoot": s.root, "pid": os.Getpid(), "binary": s.binary, "targets": s.targets, "defaultTestset": "workspace", "demoModelError": s.demoError})
 	})
+	mux.HandleFunc("GET /api/workspace/catalog", s.workspaceCatalog)
 	mux.HandleFunc("GET /api/testsets", func(w http.ResponseWriter, r *http.Request) {
 		type summary struct {
 			ID          string `json:"id"`
@@ -351,12 +349,8 @@ func (s *server) startRun(w http.ResponseWriter, r *http.Request) {
 		problem(w, err)
 		return
 	}
-	if (set.Environment == "fixture") != (t.ID == "fixture") {
-		problem(w, fmt.Errorf("测试集与目标不匹配"))
-		return
-	}
-	if t.ID != "fixture" && !input.ConfirmInstance {
-		problem(w, fmt.Errorf("请确认真实实例的运行范围"))
+	if set.Environment != "workspace" || t.ID != workspaceID {
+		problem(w, fmt.Errorf("只支持本地 CLI 工作区"))
 		return
 	}
 	cases := set.Cases

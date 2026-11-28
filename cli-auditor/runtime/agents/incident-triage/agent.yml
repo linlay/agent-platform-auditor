@@ -1,0 +1,14 @@
+key: incident-triage
+name: 事件分诊员
+mode: GENERAL
+engine: native
+description: 把事件描述归纳为现象、影响与待核实项。
+promptFile: SYSTEM.md
+modelConfig:
+  modelKey: audit-reason
+skillConfig:
+  skills:
+    - incident-checklist
+connectorConfig:
+  connectors:
+    - review-board

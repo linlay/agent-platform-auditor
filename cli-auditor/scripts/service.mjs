@@ -29,22 +29,30 @@ if(command==="start"){
     if(!existsSync(binary)) throw Error("Run npm run build first")
     const fd=openSync(log,"a",0o600)
     const args=["-project",project,"-listen",`127.0.0.1:${port}`,"-results",dir]
-    if(process.env.CLI_AUDITOR_CONNECTIONS)args.push("-connections",resolve(process.env.CLI_AUDITOR_CONNECTIONS))
+    if(process.env.CLI_AUDITOR_SKIP_DEMO_MODEL!=="1")args.push("-demo-model")
     const child=spawn(binary,args,{cwd:project,detached:true,stdio:["ignore",fd,fd],windowsHide:true})
     let dispatchError
     child.on("error",error=>{dispatchError=error})
     child.unref();closeSync(fd)
-    for(let i=0;i<60 && !health && !dispatchError;i++){await sleep(150);health=await server()}
+    for(let i=0;i<150 && !health && !dispatchError;i++){await sleep(150);health=await server()}
     if(!health) throw Error(dispatchError?.message || `Server failed to start. ${readFileSync(log,"utf8").split("\n").filter(Boolean).slice(-3).join("\n")}`)
   }
   console.log(`CLI Auditor ${address} (PID ${health.pid})`)
+  const workspace=health.targets.find(target=>target.id==="workspace")
+  if(workspace?.available) console.log(`Standalone CLI runtime · ${workspace.runtimeDir}`)
+  else if(workspace) console.log(`Standalone CLI unavailable · ${workspace.error}`)
 }else if(command==="status"){
   if(!health){console.log(`CLI Auditor unavailable at ${address}`);process.exitCode=1}
-  else console.log(`CLI Auditor ${address} (PID ${health.pid}, CLI ${health.binary.version||"unavailable"})`)
+  else {
+    console.log(`CLI Auditor ${address} (PID ${health.pid}, CLI ${health.binary.version||"unavailable"})`)
+    const workspace=health.targets.find(target=>target.id==="workspace")
+    if(workspace?.available) console.log(`Standalone CLI runtime · ${workspace.runtimeDir}`)
+    else if(workspace) console.log(`Standalone CLI unavailable · ${workspace.error}`)
+  }
 }else if(command==="stop"){
   if(health){
     process.kill(health.pid,"SIGTERM")
-    for(let i=0;i<60 && await server();i++)await sleep(150)
+    for(let i=0;i<120 && await server();i++)await sleep(150)
     if(await server())throw Error("Server is still stopping")
   }
   console.log(`CLI Auditor stopped at ${address}`)

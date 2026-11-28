@@ -9,11 +9,10 @@
     "status": "node scripts/service.mjs status",
     "test": "go test ./... && node --test scripts/ui-state.test.mjs",
     "build": "tsc --noEmit && vite build && go build -o bin/cli-auditor ./cmd/server",
-    "test:integration": "node scripts/accept.mjs fixture",
-    "test:instance": "node scripts/accept.mjs instance",
+    "test:integration": "node scripts/local-cli-accept.mjs",
     "test:browser": "node scripts/browser.mjs",
-    "test:instance:isolated": "node scripts/isolated-instance.mjs",
-    "test:integration:linux": "node scripts/linux-regression.mjs"
+    "test:workspace": "node scripts/workspace-accept.mjs",
+    "build:cli": "node scripts/build-local-cli.mjs"
   },
   "dependencies": {
     "lucide-react": "0.468.0",

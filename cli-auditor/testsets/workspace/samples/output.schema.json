@@ -1,0 +1,1 @@
+{"type": "object", "properties": {"marker": {"type": "string", "const": "CLI_AUDIT_OK"}}, "required": ["marker"], "additionalProperties": false}

@@ -67,6 +67,21 @@ func TestAssertionsRespectMissingFalseAndLimit(t *testing.T) {
 	}
 }
 
+func TestLocalHumanInputExitsWithoutPendingRun(t *testing.T) {
+	step := Step{Argv: []string{"query", "--format", "json", "--agent", "reviewer", "question"}}
+	receipt := `{"status":"awaiting","chatId":"chat","runId":"run","awaitingId":"input"}`
+	legacy := fixtureObservation(step, 4, receipt)
+	if legacy.PlatformState != "awaiting" || len(summarize(Result{Steps: []Observation{legacy}}).Pending) != 1 {
+		t.Fatalf("legacy awaiting: %+v", legacy)
+	}
+	local := legacy
+	local.Process.Argv = append([]string{"query", "--runtime-dir=/owned"}, step.Argv[1:]...)
+	Observe(&local, step)
+	if local.PlatformState != "human-input-exit" || len(summarize(Result{Steps: []Observation{local}}).Pending) != 0 {
+		t.Fatalf("local waiting exit: %+v", local)
+	}
+}
+
 func TestRunnerIdempotencyCancellationAndRecovery(t *testing.T) {
 	dir := t.TempDir()
 	started := make(chan struct{})
@@ -173,7 +188,7 @@ func TestDefinitionsRejectFileTraversalAndUnboundSteps(t *testing.T) {
 		t.Fatal("accepted an unknown binding")
 	}
 	sets, err := LoadSuites("../../testsets")
-	if err != nil || len(sets) != 3 {
+	if err != nil || len(sets) != 4 {
 		t.Fatal(sets, err)
 	}
 	for _, set := range sets {

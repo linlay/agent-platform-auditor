@@ -1,0 +1,6 @@
+key: audit-structured
+name: 本地结构化
+provider: auditor-local
+protocol: OPENAI
+modelId: audit-structured
+isFunction: true
