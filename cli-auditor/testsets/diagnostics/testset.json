@@ -1,0 +1,6 @@
+{
+  "id": "diagnostics",
+  "title": "诊断与取消验收",
+  "description": "故意缺字段的等待回执用于验证失败样式，长等待用于验证手动取消。",
+  "environment": "fixture"
+}

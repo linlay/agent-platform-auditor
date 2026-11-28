@@ -1,0 +1,830 @@
+{
+  "sample-auto-exact": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"trigger\":\"auto\",\"scope\":\"run\",\"level\":\"l1_tools\",\"contextWindow\":200000,\"preCompactEstimatedTokens\":180000,\"postCompactEstimatedTokens\":120000,\"compactId\":\"c1\",\"cycleId\":\"cycle-a\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"level\": \"l1_tools\",\n        \"compactId\": \"c1\",\n        \"cycleId\": \"cycle-a\",\n        \"cycleComplete\": true\n      }\n    ]\n  }\n}"
+      }
+    ]
+  },
+  "sample-auto-exact-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"trigger\":\"auto\",\"scope\":\"run\",\"level\":\"l1_tools\",\"contextWindow\":200000,\"preCompactEstimatedTokens\":179999,\"postCompactEstimatedTokens\":120001,\"compactId\":\"c1\",\"cycleId\":\"cycle-a\"}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"trigger\":\"auto\",\"scope\":\"run\",\"level\":\"summary\",\"contextWindow\":200000,\"preCompactEstimatedTokens\":120001,\"postCompactEstimatedTokens\":74000,\"compactId\":\"c2\",\"cycleId\":\"cycle-a\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"level\": \"l1_tools\",\n        \"compactId\": \"c1\",\n        \"cycleId\": \"cycle-a\",\n        \"cycleComplete\": false\n      }\n    ]\n  }\n}"
+      }
+    ]
+  },
+  "sample-auto-escalation": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"trigger\":\"auto\",\"scope\":\"run\",\"level\":\"l1_tools\",\"contextWindow\":200000,\"preCompactEstimatedTokens\":180000,\"postCompactEstimatedTokens\":120001,\"compactId\":\"c1\",\"cycleId\":\"cycle-a\"}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"trigger\":\"auto\",\"scope\":\"run\",\"level\":\"summary\",\"contextWindow\":200000,\"preCompactEstimatedTokens\":120001,\"postCompactEstimatedTokens\":74000,\"compactId\":\"c2\",\"cycleId\":\"cycle-a\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"level\": \"l1_tools\",\n        \"compactId\": \"c1\",\n        \"cycleId\": \"cycle-a\",\n        \"cycleComplete\": false\n      },\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"level\": \"summary\",\n        \"compactId\": \"c2\",\n        \"cycleId\": \"cycle-a\",\n        \"cycleComplete\": true\n      }\n    ]\n  }\n}"
+      }
+    ]
+  },
+  "sample-auto-escalation-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"trigger\":\"auto\",\"scope\":\"run\",\"level\":\"l1_tools\",\"contextWindow\":200000,\"preCompactEstimatedTokens\":180000,\"postCompactEstimatedTokens\":120000,\"compactId\":\"c1\",\"cycleId\":\"cycle-a\"}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"trigger\":\"auto\",\"scope\":\"run\",\"level\":\"summary\",\"contextWindow\":200000,\"preCompactEstimatedTokens\":120001,\"postCompactEstimatedTokens\":74000,\"compactId\":\"c1\",\"cycleId\":\"cycle-b\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"level\": \"l1_tools\",\n        \"compactId\": \"c1\",\n        \"cycleId\": \"cycle-a\",\n        \"cycleComplete\": true\n      },\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"level\": \"summary\",\n        \"compactId\": \"c2\",\n        \"cycleId\": \"cycle-a\",\n        \"cycleComplete\": false\n      }\n    ]\n  }\n}"
+      }
+    ]
+  },
+  "sample-provider-retry": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"httpStatus\": 400,\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"query\"\n        }\n      ]\n    }\n  },\n  {\n    \"httpStatus\": 400,\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"query\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"run.error\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"code\": \"context_window_uncompactable\"\n      }\n    ]\n  }\n}"
+      }
+    ]
+  },
+  "sample-provider-retry-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"httpStatus\": 400,\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"query\"\n        }\n      ]\n    }\n  },\n  {\n    \"httpStatus\": 400,\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"query\"\n        }\n      ]\n    }\n  },\n  {\n    \"httpStatus\": 200,\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"query\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"run.error\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"code\": \"context_compact_failed\"\n      }\n    ]\n  }\n}"
+      }
+    ]
+  },
+  "sample-no-candidate": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"detail\":\"no_compactable_history\"}\n"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-no-candidate-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"detail\":\"completed\"}\n{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":4}\n"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"unexpected\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l0": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"_compact\":{\"level\":\"L0\",\"id\":\"l0\"},\"messages\":[{\"role\":\"assistant\",\"content\":\"L0_SECRET_PAYLOAD\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"_compact\":\"old\",\"messages\":[{\"role\":\"assistant\",\"content\":\"OLD_SECRET_PAYLOAD\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"VISIBLE_ANCHOR\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l0-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"_compact\":{\"level\":\"L0\"},\"messages\":[{\"role\":\"assistant\",\"content\":\"REWRITTEN\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"L0_SECRET_PAYLOAD OLD_SECRET_PAYLOAD\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l1-small": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\",\n          \"reasoning_content\": \"r-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-l1-small-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"unexpected\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l1-medium": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\",\n          \"reasoning_content\": \"r-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\",\n          \"reasoning_content\": \"r-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\",\n          \"reasoning_content\": \"r-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-l1-medium-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\",\n          \"reasoning_content\": \"r-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\",\n          \"reasoning_content\": \"r-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"unexpected\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l1-large": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\",\n          \"reasoning_content\": \"r-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\",\n          \"reasoning_content\": \"r-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\",\n          \"reasoning_content\": \"r-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\",\n          \"reasoning_content\": \"r-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\",\n          \"reasoning_content\": \"r-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\",\n          \"reasoning_content\": \"r-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-l1-large-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\",\n          \"reasoning_content\": \"r-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\",\n          \"reasoning_content\": \"r-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\",\n          \"reasoning_content\": \"r-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\",\n          \"reasoning_content\": \"r-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\",\n          \"reasoning_content\": \"r-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"unexpected\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l1-override": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\",\n          \"reasoning_content\": \"r-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\",\n          \"reasoning_content\": \"r-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-l1-override-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-1\",\"reasoning_content\":\"r-1\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-2\",\"reasoning_content\":\"r-2\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-3\",\"reasoning_content\":\"r-3\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-4\",\"reasoning_content\":\"r-4\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-5\",\"reasoning_content\":\"r-5\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-6\",\"reasoning_content\":\"r-6\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-7\",\"reasoning_content\":\"r-7\"}],\"_compact\":{\"id\":\"l1\",\"level\":\"L1\",\"keep\":[\"content\"]}}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-8\",\"reasoning_content\":\"r-8\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-9\",\"reasoning_content\":\"r-9\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-10\",\"reasoning_content\":\"r-10\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-11\",\"reasoning_content\":\"r-11\"}]}\n{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"runId\":\"run-1\",\"messages\":[{\"role\":\"assistant\",\"content\":\"round-12\",\"reasoning_content\":\"r-12\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-1\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-2\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-3\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-4\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-5\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-6\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-7\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-8\",\n          \"reasoning_content\": \"r-8\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-9\",\n          \"reasoning_content\": \"r-9\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-10\",\n          \"reasoning_content\": \"r-10\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-11\",\n          \"reasoning_content\": \"r-11\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"round-12\",\n          \"reasoning_content\": \"r-12\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"unexpected\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l1-projection": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"messages\":[{\"role\":\"assistant\",\"content\":\"PUBLIC_BODY\",\"reasoning_content\":\"OLD_REASONING\"}],\"_compact\":{\"level\":\"L1\",\"keep\":[\"content\",\"reasoning\"]}}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"PUBLIC_BODY\",\n          \"reasoning_content\": \"PRESERVE_REASONING\",\n          \"tool_calls\": [\n            {\n              \"id\": \"pending-tool\"\n            }\n          ]\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"RESOURCE_REF_ATTACHMENT\"\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"STEER_KEEP\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-l1-projection-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"react\",\"chatId\":\"sample-chat\",\"messages\":[{\"role\":\"assistant\",\"content\":\"PUBLIC_BODY\",\"reasoning_content\":\"OLD_REASONING\"}]}\n{\"_type\":\"compact.tool\",\"chatId\":\"sample-chat\"}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"OLD_TOOL_ONE\",\n          \"reasoning_content\": \"WRONG_REASONING\",\n          \"tool_calls\": [\n            {\n              \"id\": \"unrelated-tool\"\n            }\n          ]\n        },\n        {\n          \"role\": \"tool\",\n          \"content\": \"OLD_TOOL_TWO\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-active-chain": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"ACTUALLY_LOADED\"\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"PREVIOUS_V4_SUMMARY\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"LATEST_V4_SUMMARY\"\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"RESULT_SUBMIT_REMINDER\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":4}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"scope\":\"run\"}\n"
+      }
+    ]
+  },
+  "sample-active-chain-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"UNLOADED_RAW\"\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"RESULT_SUBMIT_REMINDER\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"PREVIOUS_V4_SUMMARY\"\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"RESULT_SUBMIT_REMINDER\"\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"RESULT_SUBMIT_REMINDER\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":2}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"scope\":\"history\"}\n"
+      }
+    ]
+  },
+  "sample-team": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"[actor=researcher task=verify] TOOL_FINDING\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"assistant\",\n          \"content\": \"TOOL_CALL_A\"\n        },\n        {\n          \"role\": \"tool\",\n          \"content\": \"TOOL_RESULT_A\"\n        },\n        {\n          \"role\": \"user\",\n          \"content\": \"STEER_AFTER\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-team-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"[actor=coordinator task=verify] TOOL_FINDING\"\n        },\n        {\n          \"role\": \"system\",\n          \"content\": \"OTHER_PRIVATE_SYSTEM\"\n        },\n        {\n          \"role\": \"assistant\",\n          \"content\": \"OTHER_PRIVATE_REASONING\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"STEER_AFTER\"\n        },\n        {\n          \"role\": \"tool\",\n          \"content\": \"TOOL_RESULT_A\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-legacy": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":2,\"messages\":[{\"role\":\"user\",\"content\":\"LEGACY_LOGICAL_SUMMARY\"}]}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"LEGACY_LOGICAL_SUMMARY\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-legacy-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":4}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"OLD_COVERED_ORIGINAL\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-prefix-append": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "mutation",
+        "label": "mutation",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"ORIGINAL\"}\n{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"TAIL_APPENDED_DURING_SUMMARY\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"ORIGINAL\",\"_compact\":{\"id\":\"c1\",\"level\":\"L2\"}}\n{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"compactId\":\"c1\",\"version\":4,\"summary\":\"summary\",\"coveredThroughLine\":1}\n{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"TAIL_APPENDED_DURING_SUMMARY\"}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"TAIL_APPENDED_DURING_SUMMARY\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-prefix-append-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "mutation",
+        "label": "mutation",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"ORIGINAL\"}\n{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"TAIL_APPENDED_DURING_SUMMARY\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"ORIGINAL\",\"_compact\":{\"id\":\"c1\",\"level\":\"L2\"}}\n{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"compactId\":\"c1\",\"version\":4,\"summary\":\"summary\",\"coveredThroughLine\":1}\n"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"other\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-input-budget": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "receipt",
+        "label": "receipt",
+        "format": "json",
+        "text": "{\n  \"body\": {\n    \"data\": {\n      \"status\": \"failed\",\n      \"detail\": \"summary_input_too_large\"\n    }\n  }\n}"
+      },
+      {
+        "id": "before",
+        "label": "before",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"status\":\"failed\",\"detail\":\"summary_input_too_large\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.failed\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"detail\": \"summary_input_too_large\"\n      }\n    ]\n  }\n}"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-input-budget-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "receipt",
+        "label": "receipt",
+        "format": "json",
+        "text": "{\n  \"body\": {\n    \"data\": {\n      \"status\": \"completed\",\n      \"detail\": \"completed\"\n    }\n  }\n}"
+      },
+      {
+        "id": "before",
+        "label": "before",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"altered\"}\n{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":4}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"status\":\"completed\",\"detail\":\"completed\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\"\n      }\n    ]\n  }\n}"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"extra\"\n        }\n      ]\n    }\n  },\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"extra\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"incorrect rerun\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-after-budget": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "receipt",
+        "label": "receipt",
+        "format": "json",
+        "text": "{\n  \"body\": {\n    \"data\": {\n      \"status\": \"failed\",\n      \"detail\": \"context_window_uncompactable\"\n    }\n  }\n}"
+      },
+      {
+        "id": "before",
+        "label": "before",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"status\":\"failed\",\"detail\":\"context_window_uncompactable\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.failed\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"detail\": \"context_window_uncompactable\"\n      }\n    ]\n  }\n}"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"original\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-after-budget-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "receipt",
+        "label": "receipt",
+        "format": "json",
+        "text": "{\n  \"body\": {\n    \"data\": {\n      \"status\": \"completed\",\n      \"detail\": \"completed\"\n    }\n  }\n}"
+      },
+      {
+        "id": "before",
+        "label": "before",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"altered\"}\n{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":4}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"status\":\"completed\",\"detail\":\"completed\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\"\n      }\n    ]\n  }\n}"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"extra\"\n        }\n      ]\n    }\n  },\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"extra\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"incorrect rerun\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  },
+  "sample-commit": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "receipt",
+        "label": "receipt",
+        "format": "json",
+        "text": "{\n  \"body\": {\n    \"data\": {\n      \"status\": \"failed\",\n      \"detail\": \"compact_persist_failed\"\n    }\n  }\n}"
+      },
+      {
+        "id": "before",
+        "label": "before",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"status\":\"failed\",\"detail\":\"compact_persist_failed\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.failed\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\",\n        \"detail\": \"compact_persist_failed\"\n      }\n    ]\n  }\n}"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"original\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[]"
+      }
+    ]
+  },
+  "sample-commit-fault": {
+    "origin": "sample",
+    "chatId": "sample-chat",
+    "artifacts": [
+      {
+        "id": "receipt",
+        "label": "receipt",
+        "format": "json",
+        "text": "{\n  \"body\": {\n    \"data\": {\n      \"status\": \"completed\",\n      \"detail\": \"completed\"\n    }\n  }\n}"
+      },
+      {
+        "id": "before",
+        "label": "before",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"original\"}\n"
+      },
+      {
+        "id": "after",
+        "label": "after",
+        "format": "jsonl",
+        "text": "{\"_type\":\"query\",\"chatId\":\"sample-chat\",\"message\":\"altered\"}\n{\"_type\":\"compact.checkpoint\",\"chatId\":\"sample-chat\",\"version\":4}\n{\"_type\":\"compact\",\"chatId\":\"sample-chat\",\"status\":\"completed\",\"detail\":\"completed\"}\n"
+      },
+      {
+        "id": "events",
+        "label": "events",
+        "format": "json",
+        "text": "{\n  \"data\": {\n    \"events\": [\n      {\n        \"type\": \"context.compact.complete\",\n        \"chatId\": \"sample-chat\",\n        \"runId\": \"run-1\"\n      }\n    ]\n  }\n}"
+      },
+      {
+        "id": "summary",
+        "label": "summary",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"extra\"\n        }\n      ]\n    }\n  },\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"extra\"\n        }\n      ]\n    }\n  }\n]"
+      },
+      {
+        "id": "resume",
+        "label": "resume",
+        "format": "json",
+        "text": "[\n  {\n    \"body\": {\n      \"messages\": [\n        {\n          \"role\": \"user\",\n          \"content\": \"incorrect rerun\"\n        }\n      ]\n    }\n  }\n]"
+      }
+    ]
+  }
+}

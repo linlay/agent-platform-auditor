@@ -1,0 +1,3787 @@
+[
+  {
+    "id": "history-good",
+    "title": "历史手动 L2 与冷启动续聊",
+    "group": "真实 Platform",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · docs/API与协议.md § /api/compact",
+    "scenario": "history-good",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "压缩 API 返回已完成",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "completed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "scope",
+        "title": "空闲会话走历史 L2",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "history",
+        "pointer": "/body/data/scope"
+      },
+      {
+        "id": "level",
+        "title": "压缩级别为 summary",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary",
+        "pointer": "/body/data/level"
+      },
+      {
+        "id": "summary-once",
+        "title": "恰好一次独立摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-tools",
+        "title": "摘要请求禁用工具",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pointer": "/body/tools",
+        "pick": "/*"
+      },
+      {
+        "id": "no-tool-choice",
+        "title": "摘要请求不携带工具选择",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pointer": "/body/tool_choice",
+        "pick": "/*"
+      },
+      {
+        "id": "summary-system",
+        "title": "摘要使用独立 system",
+        "artifact": "summary",
+        "op": "has",
+        "want": "Summarize the conversation",
+        "pointer": "/body/messages/0/content",
+        "pick": "/*"
+      },
+      {
+        "id": "loaded-history",
+        "title": "实际摘要输入包含原指令及后来的纠正",
+        "artifact": "summary",
+        "op": "ordered",
+        "want": [
+          "OUTPUT_FORMAT_PDF",
+          "CORRECTION_MARKDOWN"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "excluded-tail",
+        "title": "保留尾部不进入摘要输入",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "AUDIT_TAIL_1",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "checkpoint-v4",
+        "title": "落盘 v4 checkpoint",
+        "artifact": "after",
+        "op": "eq",
+        "want": 4,
+        "pointer": "/version",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "single-checkpoint",
+        "title": "只新增一处 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 1,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "physical-tail",
+        "title": "原记录与连续尾部保留，前缀仅添加 L2 标记",
+        "artifact": "after",
+        "op": "physical",
+        "want": "before"
+      },
+      {
+        "id": "backup-bytes",
+        "title": "真实备份与压缩前文件逐字节一致",
+        "artifact": "backup",
+        "op": "sameBytes",
+        "want": "before"
+      },
+      {
+        "id": "cold-bytes",
+        "title": "Platform 重启后公开读取与物理文件一致",
+        "artifact": "cold",
+        "op": "sameBytes",
+        "want": "after"
+      },
+      {
+        "id": "same-compact-id",
+        "title": "HTTP 终态、审计与 checkpoint 对齐",
+        "artifact": "after",
+        "op": "same",
+        "want": {
+          "artifact": "receipt",
+          "pointer": "/body/data/compactId"
+        },
+        "pointer": "/compactId",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "same-audit-id",
+        "title": "压缩审计行与 checkpoint 同属一个 compactId",
+        "artifact": "after",
+        "op": "same",
+        "want": {
+          "artifact": "after",
+          "pointer": "/compactId",
+          "where": {
+            "/_type": "compact.checkpoint"
+          }
+        },
+        "pointer": "/compactId",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "same-event-id",
+        "title": "冷回放完成事件引用同一个 compactId",
+        "artifact": "events",
+        "op": "same",
+        "want": {
+          "artifact": "after",
+          "pointer": "/compactId",
+          "where": {
+            "/_type": "compact.checkpoint"
+          }
+        },
+        "pointer": "/compactId",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "next-request",
+        "title": "重启后实际发出一条业务请求",
+        "artifact": "resume",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "next-terminal",
+        "title": "续聊取得 run.complete",
+        "artifact": "resume-events",
+        "op": "count",
+        "want": 1,
+        "where": {
+          "/type": "run.complete"
+        }
+      },
+      {
+        "id": "summary-role",
+        "title": "续跑的摘要使用 user 角色",
+        "artifact": "resume",
+        "op": "eq",
+        "want": "user",
+        "pointer": "/body/messages/1/role",
+        "pick": "/*"
+      },
+      {
+        "id": "summary-position",
+        "title": "续跑从最近摘要开始",
+        "artifact": "resume",
+        "op": "has",
+        "want": "This summary replaces the earlier conversation history",
+        "pointer": "/body/messages/1/content",
+        "pick": "/*"
+      },
+      {
+        "id": "same-system",
+        "title": "续跑保留独立业务 system",
+        "artifact": "resume",
+        "op": "same",
+        "want": {
+          "artifact": "seed",
+          "pointer": "/0/body/messages/0/content"
+        },
+        "pointer": "/0/body/messages/0/content"
+      },
+      {
+        "id": "next-tail",
+        "title": "续跑保留两个连续尾部和新用户输入",
+        "artifact": "resume",
+        "op": "ordered",
+        "want": [
+          "AUDIT_TAIL_1",
+          "AUDIT_TAIL_2",
+          "AUDIT_RESUME"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-resurrect",
+        "title": "历史原纠正行不重复进入续跑",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "CORRECTION_MARKDOWN",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "corrected-checkpoint",
+        "title": "checkpoint 记录修正后的 Markdown 交付",
+        "artifact": "after",
+        "op": "has",
+        "want": "FINAL_DELIVERABLE=MARKDOWN",
+        "pointer": "/summary",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "corrected-resume",
+        "title": "下一次实际模型请求包含 Markdown 交付",
+        "artifact": "resume",
+        "op": "has",
+        "want": "FINAL_DELIVERABLE=MARKDOWN",
+        "pointer": "/body/messages/1/content",
+        "pick": "/*"
+      }
+    ],
+    "correction": {
+      "before": "OUTPUT_FORMAT_PDF",
+      "latest": "CORRECTION_MARKDOWN",
+      "effective": "FINAL_DELIVERABLE=MARKDOWN",
+      "reversed": "FINAL_DELIVERABLE=PDF"
+    },
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-omission",
+    "title": "PDF 改为 Markdown · 摘要故意遗漏",
+    "group": "真实 Platform",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · docs/API与协议.md § /api/compact",
+    "scenario": "history-omission",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "压缩 API 返回已完成",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "completed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "scope",
+        "title": "空闲会话走历史 L2",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "history",
+        "pointer": "/body/data/scope"
+      },
+      {
+        "id": "level",
+        "title": "压缩级别为 summary",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary",
+        "pointer": "/body/data/level"
+      },
+      {
+        "id": "summary-once",
+        "title": "恰好一次独立摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-tools",
+        "title": "摘要请求禁用工具",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pointer": "/body/tools",
+        "pick": "/*"
+      },
+      {
+        "id": "no-tool-choice",
+        "title": "摘要请求不携带工具选择",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pointer": "/body/tool_choice",
+        "pick": "/*"
+      },
+      {
+        "id": "summary-system",
+        "title": "摘要使用独立 system",
+        "artifact": "summary",
+        "op": "has",
+        "want": "Summarize the conversation",
+        "pointer": "/body/messages/0/content",
+        "pick": "/*"
+      },
+      {
+        "id": "loaded-history",
+        "title": "实际摘要输入包含原指令及后来的纠正",
+        "artifact": "summary",
+        "op": "ordered",
+        "want": [
+          "OUTPUT_FORMAT_PDF",
+          "CORRECTION_MARKDOWN"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "excluded-tail",
+        "title": "保留尾部不进入摘要输入",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "AUDIT_TAIL_1",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "checkpoint-v4",
+        "title": "落盘 v4 checkpoint",
+        "artifact": "after",
+        "op": "eq",
+        "want": 4,
+        "pointer": "/version",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "single-checkpoint",
+        "title": "只新增一处 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 1,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "physical-tail",
+        "title": "原记录与连续尾部保留，前缀仅添加 L2 标记",
+        "artifact": "after",
+        "op": "physical",
+        "want": "before"
+      },
+      {
+        "id": "backup-bytes",
+        "title": "真实备份与压缩前文件逐字节一致",
+        "artifact": "backup",
+        "op": "sameBytes",
+        "want": "before"
+      },
+      {
+        "id": "cold-bytes",
+        "title": "Platform 重启后公开读取与物理文件一致",
+        "artifact": "cold",
+        "op": "sameBytes",
+        "want": "after"
+      },
+      {
+        "id": "same-compact-id",
+        "title": "HTTP 终态、审计与 checkpoint 对齐",
+        "artifact": "after",
+        "op": "same",
+        "want": {
+          "artifact": "receipt",
+          "pointer": "/body/data/compactId"
+        },
+        "pointer": "/compactId",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "same-audit-id",
+        "title": "压缩审计行与 checkpoint 同属一个 compactId",
+        "artifact": "after",
+        "op": "same",
+        "want": {
+          "artifact": "after",
+          "pointer": "/compactId",
+          "where": {
+            "/_type": "compact.checkpoint"
+          }
+        },
+        "pointer": "/compactId",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "same-event-id",
+        "title": "冷回放完成事件引用同一个 compactId",
+        "artifact": "events",
+        "op": "same",
+        "want": {
+          "artifact": "after",
+          "pointer": "/compactId",
+          "where": {
+            "/_type": "compact.checkpoint"
+          }
+        },
+        "pointer": "/compactId",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "next-request",
+        "title": "重启后实际发出一条业务请求",
+        "artifact": "resume",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "next-terminal",
+        "title": "续聊取得 run.complete",
+        "artifact": "resume-events",
+        "op": "count",
+        "want": 1,
+        "where": {
+          "/type": "run.complete"
+        }
+      },
+      {
+        "id": "summary-role",
+        "title": "续跑的摘要使用 user 角色",
+        "artifact": "resume",
+        "op": "eq",
+        "want": "user",
+        "pointer": "/body/messages/1/role",
+        "pick": "/*"
+      },
+      {
+        "id": "summary-position",
+        "title": "续跑从最近摘要开始",
+        "artifact": "resume",
+        "op": "has",
+        "want": "This summary replaces the earlier conversation history",
+        "pointer": "/body/messages/1/content",
+        "pick": "/*"
+      },
+      {
+        "id": "same-system",
+        "title": "续跑保留独立业务 system",
+        "artifact": "resume",
+        "op": "same",
+        "want": {
+          "artifact": "seed",
+          "pointer": "/0/body/messages/0/content"
+        },
+        "pointer": "/0/body/messages/0/content"
+      },
+      {
+        "id": "next-tail",
+        "title": "续跑保留两个连续尾部和新用户输入",
+        "artifact": "resume",
+        "op": "ordered",
+        "want": [
+          "AUDIT_TAIL_1",
+          "AUDIT_TAIL_2",
+          "AUDIT_RESUME"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-resurrect",
+        "title": "历史原纠正行不重复进入续跑",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "CORRECTION_MARKDOWN",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "corrected-checkpoint",
+        "title": "checkpoint 记录修正后的 Markdown 交付",
+        "artifact": "after",
+        "op": "has",
+        "want": "FINAL_DELIVERABLE=MARKDOWN",
+        "pointer": "/summary",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "corrected-resume",
+        "title": "下一次实际模型请求包含 Markdown 交付",
+        "artifact": "resume",
+        "op": "has",
+        "want": "FINAL_DELIVERABLE=MARKDOWN",
+        "pointer": "/body/messages/1/content",
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "corrected-checkpoint",
+      "corrected-resume"
+    ],
+    "correction": {
+      "before": "OUTPUT_FORMAT_PDF",
+      "latest": "CORRECTION_MARKDOWN",
+      "effective": "FINAL_DELIVERABLE=MARKDOWN",
+      "reversed": "FINAL_DELIVERABLE=PDF",
+      "omissionProbe": "The user requested an audit report. The team completed the outline."
+    },
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-empty",
+    "title": "摘要为空",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "history-empty",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary_empty",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "summary_empty",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-truncated",
+    "title": "摘要以 length 截断",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "history-truncated",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary_model_failed",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "summary_model_failed",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-provider-error",
+    "title": "摘要 Provider 拒绝请求",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "history-provider-error",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary_model_failed",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "summary_model_failed",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-provider-window",
+    "title": "摘要 Provider 判定超窗",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "history-provider-window",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary_input_too_large",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "summary_input_too_large",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      },
+      {
+        "id": "provider-cause",
+        "title": "具体 Provider 拒绝原因",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "provider_context_length_exceeded",
+        "pointer": "/body/data/error/code"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-output-over",
+    "title": "摘要生成后超业务窗口",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "history-output-over",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-prefix-rewritten",
+    "title": "摘要期间物理前缀被改写",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15 · internal/conversation/compact.go",
+    "scenario": "history-prefix-rewritten",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "冻结前缀冲突明确拒绝提交（skipped）",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "skipped",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "history_changed",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "冻结前缀冲突明确拒绝提交（skipped）",
+        "artifact": "after",
+        "op": "eq",
+        "want": "skipped",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "history_changed",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "mutation"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-disk-failure",
+    "title": "摘要成功后备份目录落盘失败",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "history-disk-failure",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "compact_persist_failed",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "compact_persist_failed",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-no-l1",
+    "title": "历史 L1 无候选与零摘要请求",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact",
+    "scenario": "history-no-l1",
+    "rules": [
+      {
+        "id": "status",
+        "title": "无候选为 skipped",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "skipped",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "no-candidate",
+        "title": "明确 no_compactable_tools",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "no_compactable_tools",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "zero-summary",
+        "title": "零摘要调用",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      },
+      {
+        "id": "unchanged",
+        "title": "消息与标记保持原状",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-busy",
+    "title": "维护锁、并发 busy 与相同请求幂等",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact",
+    "scenario": "history-busy",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "压缩 API 返回已完成",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "completed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "scope",
+        "title": "空闲会话走历史 L2",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "history",
+        "pointer": "/body/data/scope"
+      },
+      {
+        "id": "level",
+        "title": "压缩级别为 summary",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary",
+        "pointer": "/body/data/level"
+      },
+      {
+        "id": "summary-once",
+        "title": "恰好一次独立摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-tools",
+        "title": "摘要请求禁用工具",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pointer": "/body/tools",
+        "pick": "/*"
+      },
+      {
+        "id": "busy-terminal",
+        "title": "竞争压缩明确返回 busy",
+        "artifact": "busy",
+        "op": "eq",
+        "want": "busy",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "query-blocked",
+        "title": "维护锁期间续聊返回 HTTP 409",
+        "artifact": "query-busy",
+        "op": "eq",
+        "want": 409,
+        "pointer": "/http"
+      },
+      {
+        "id": "retry-id",
+        "title": "相同 requestId 返回同一个 compactId",
+        "artifact": "retry",
+        "op": "same",
+        "want": {
+          "artifact": "receipt",
+          "pointer": "/body/data/compactId"
+        },
+        "pointer": "/body/data/compactId"
+      },
+      {
+        "id": "retry-tape",
+        "title": "幂等重试不追加记录",
+        "artifact": "after-retry",
+        "op": "sameBytes",
+        "want": "after"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-l1",
+    "title": "历史 L1 只标记旧推理及零摘要调用",
+    "group": "真实 Platform",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/server/handler_compact_reasoning_test.go",
+    "scenario": "history-l1",
+    "rules": [
+      {
+        "id": "l1-terminal",
+        "title": "L1 已完成",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "completed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "zero-model",
+        "title": "L1 不调用摘要模型",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      },
+      {
+        "id": "two-old-markers",
+        "title": "7 个完整轮中只标记最早 2 轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 2,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "original-reasoning",
+        "title": "落盘保留最旧推理的原文",
+        "artifact": "after",
+        "op": "has",
+        "want": "L1_REASON_seed-1",
+        "pointer": "/messages/*/reasoning_content"
+      },
+      {
+        "id": "old-reasoning-removed",
+        "title": "续跑模型投影不含旧推理",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "L1_REASON_seed-1",
+        "pointer": "/body/messages/*",
+        "pick": "/*"
+      },
+      {
+        "id": "text-retained",
+        "title": "旧轮正文继续进入业务请求",
+        "artifact": "resume",
+        "op": "has",
+        "want": "L1_RESPONSE L1_TURN_1",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-legacy-row",
+        "title": "不追加旧式工具快照",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.tool"
+        }
+      },
+      {
+        "id": "backup-bytes",
+        "title": "压缩前原文与 Platform 备份字节一致",
+        "artifact": "backup",
+        "op": "sameBytes",
+        "want": "before"
+      },
+      {
+        "id": "cold-bytes",
+        "title": "Platform 冷启动继续读取同一份原始文件",
+        "artifact": "cold",
+        "op": "sameBytes",
+        "want": "after"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "active-provider-overflow",
+    "title": "活动 Run 遇到 Provider 超窗并只重试一次",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/llm/run_stream_compact_test.go",
+    "scenario": "active-provider-overflow",
+    "rules": [
+      {
+        "id": "request-retry",
+        "title": "业务请求只重试一次",
+        "artifact": "resume",
+        "op": "count",
+        "want": 2,
+        "pick": "/*"
+      },
+      {
+        "id": "one-summary",
+        "title": "两次业务请求之间恰好一次摘要",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "actual-provider-overflow",
+        "title": "两次业务模型请求均被超窗拒绝",
+        "artifact": "resume",
+        "op": "eq",
+        "want": [
+          400,
+          400
+        ],
+        "pointer": "/httpStatus",
+        "pick": "/*"
+      },
+      {
+        "id": "terminal-error",
+        "title": "第二次 Provider 超窗终止活动 Run",
+        "artifact": "active-events",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/error/code",
+        "where": {
+          "/type": "run.error"
+        }
+      },
+      {
+        "id": "run-scope",
+        "title": "活动摘要落盘 scope 为 run",
+        "artifact": "after",
+        "op": "eq",
+        "want": "run",
+        "pointer": "/scope",
+        "where": {
+          "/_type": "compact",
+          "/level": "summary"
+        }
+      },
+      {
+        "id": "one-active-checkpoint",
+        "title": "活动摘要持久化一个 v4 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 1,
+        "where": {
+          "/_type": "compact.checkpoint",
+          "/version": 4
+        }
+      },
+      {
+        "id": "retry-summary",
+        "title": "重试使用实际生成的摘要",
+        "artifact": "resume",
+        "op": "has",
+        "want": "This summary replaces the earlier conversation history",
+        "pointer": "/body/messages/1/content",
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "active-no-candidates",
+    "title": "活动 Provider 超窗而无 L2 候选",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/llm/run_stream_compact_test.go",
+    "scenario": "active-no-candidates",
+    "rules": [
+      {
+        "id": "one-business",
+        "title": "只有首个超窗业务请求",
+        "artifact": "resume",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary",
+        "title": "无候选时未请求摘要模型",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      },
+      {
+        "id": "actual-terminal",
+        "title": "实际 Run 错误码为 context_window_uncompactable",
+        "artifact": "active-events",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/error/code",
+        "where": {
+          "/type": "run.error"
+        }
+      },
+      {
+        "id": "reason",
+        "title": "持久化无候选失败原因",
+        "artifact": "after",
+        "op": "eq",
+        "want": "no_compactable_history",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "无候选时未写入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "history-chain",
+    "title": "连续历史 L2 与最新 checkpoint 冷启动",
+    "group": "真实 Platform",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/compact_test.go",
+    "scenario": "history-chain",
+    "rules": [
+      {
+        "id": "first-terminal",
+        "title": "首个 L2 已完成",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "completed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "second-terminal",
+        "title": "第二个 L2 已完成",
+        "artifact": "receipt-second",
+        "op": "eq",
+        "want": "completed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "two-summary",
+        "title": "每次独立压缩仅一次摘要",
+        "artifact": "summary",
+        "op": "count",
+        "want": 2,
+        "pick": "/*"
+      },
+      {
+        "id": "old-summary-in-second",
+        "title": "第二次摘要使用第一个 checkpoint 的历史摘要",
+        "artifact": "summary",
+        "op": "has",
+        "want": "FINAL_DELIVERABLE=MARKDOWN",
+        "pointer": "/1/body/messages/*/content"
+      },
+      {
+        "id": "no-raw-resurrection",
+        "title": "第二次摘要没有重新展开被旧 checkpoint 覆盖的原文",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "CORRECTION_MARKDOWN",
+        "pointer": "/1/body/messages/*/content"
+      },
+      {
+        "id": "previous-id",
+        "title": "最新 v4 checkpoint 串联前一个 compactId",
+        "artifact": "after",
+        "op": "same",
+        "want": {
+          "artifact": "receipt",
+          "pointer": "/body/data/compactId"
+        },
+        "pointer": "/previousCompactId",
+        "where": {
+          "/_type": "compact.checkpoint",
+          "/version": 4
+        }
+      },
+      {
+        "id": "two-checkpoints",
+        "title": "保留两个物理 checkpoint 审计行",
+        "artifact": "after",
+        "op": "count",
+        "want": 2,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "continuous-tail",
+        "title": "第二次压缩保留追加后的连续物理尾部",
+        "artifact": "after",
+        "op": "physical",
+        "want": "before-second"
+      },
+      {
+        "id": "second-backup",
+        "title": "第二次真实备份与对应前缀原文一致",
+        "artifact": "backup",
+        "op": "sameBytes",
+        "want": "before-second"
+      },
+      {
+        "id": "latest-tail",
+        "title": "冷启动的实际模型请求保留连续尾部",
+        "artifact": "resume",
+        "op": "ordered",
+        "want": [
+          "CHAIN_TAIL_1",
+          "CHAIN_TAIL_2",
+          "AUDIT_RESUME"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ],
+    "inputVersion": "synth-2026-11-28-v1"
+  },
+  {
+    "id": "active-threshold-90",
+    "title": "真实上下文达到 90% 后自动压缩",
+    "group": "真实 Platform",
+    "source": "docs/API与协议.md § /api/compact · internal/llm/run_stream_compact_policy_test.go",
+    "scenario": "active-threshold-90",
+    "inputVersion": "synth-2026-11-28-v2",
+    "rules": [
+      {
+        "id": "threshold",
+        "title": "自动摘要审计行的压缩前估算达到窗口 90%",
+        "artifact": "after",
+        "where": {
+          "/_type": "compact",
+          "/level": "summary",
+          "/trigger": "auto"
+        },
+        "op": "ratioAtLeast",
+        "want": 90
+      },
+      {
+        "id": "before-overflow",
+        "title": "自动触发时完整估算仍低于模型窗口 100%",
+        "artifact": "after",
+        "where": {
+          "/_type": "compact",
+          "/level": "summary",
+          "/trigger": "auto"
+        },
+        "op": "ratioBelow",
+        "want": 100
+      },
+      {
+        "id": "summary",
+        "title": "自动压缩确实发出一个摘要请求",
+        "artifact": "summary",
+        "pick": "/*",
+        "op": "count",
+        "want": 1
+      },
+      {
+        "id": "success",
+        "title": "压缩提交成功后继续发出业务模型请求",
+        "artifact": "resume",
+        "pick": "/*",
+        "pointer": "/httpStatus",
+        "op": "eq",
+        "want": 200
+      },
+      {
+        "id": "terminal",
+        "title": "活动 Run 最终完成",
+        "artifact": "active-events",
+        "where": {
+          "/type": "run.complete"
+        },
+        "op": "count",
+        "want": 1
+      },
+      {
+        "id": "checkpoint",
+        "title": "活动压缩真实提交一个 v4 checkpoint",
+        "artifact": "after",
+        "where": {
+          "/_type": "compact.checkpoint",
+          "/version": 4
+        },
+        "op": "count",
+        "want": 1
+      }
+    ]
+  },
+  {
+    "id": "sample-auto-exact",
+    "title": "90% 边界与 L1 后恰好 60%",
+    "group": "自动周期",
+    "source": "internal/compaction/policy.go · internal/llm/run_stream_compact_policy_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "trigger-90",
+        "title": "L1 在估算达到 90% 时启动",
+        "artifact": "after",
+        "op": "ratioAtLeast",
+        "want": 90,
+        "where": {
+          "/_type": "compact",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "after-60",
+        "title": "L1 后恰好 60%",
+        "artifact": "after",
+        "op": "ratioEquals",
+        "want": 60,
+        "where": {
+          "/_type": "compact",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "single-at-threshold",
+        "title": "60% 上无第二层",
+        "artifact": "after",
+        "op": "count",
+        "want": 1,
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "cycle-closed",
+        "title": "L1 完成同时关闭周期",
+        "artifact": "events",
+        "op": "eq",
+        "want": true,
+        "pointer": "/cycleComplete",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sample-auto-exact-fault",
+    "title": "90% 边界与 L1 后恰好 60% · 注入故障",
+    "group": "自动周期",
+    "source": "internal/compaction/policy.go · internal/llm/run_stream_compact_policy_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "trigger-90",
+        "title": "L1 在估算达到 90% 时启动",
+        "artifact": "after",
+        "op": "ratioAtLeast",
+        "want": 90,
+        "where": {
+          "/_type": "compact",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "after-60",
+        "title": "L1 后恰好 60%",
+        "artifact": "after",
+        "op": "ratioEquals",
+        "want": 60,
+        "where": {
+          "/_type": "compact",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "single-at-threshold",
+        "title": "60% 上无第二层",
+        "artifact": "after",
+        "op": "count",
+        "want": 1,
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "cycle-closed",
+        "title": "L1 完成同时关闭周期",
+        "artifact": "events",
+        "op": "eq",
+        "want": true,
+        "pointer": "/cycleComplete",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      }
+    ],
+    "detects": [
+      "trigger-90",
+      "after-60",
+      "single-at-threshold",
+      "cycle-closed"
+    ]
+  },
+  {
+    "id": "sample-auto-escalation",
+    "title": "高于 60% 时在同周期升级 L2",
+    "group": "自动周期",
+    "source": "internal/compaction/policy.go · internal/llm/run_stream_compact_policy_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "above-60",
+        "title": "L1 后估算高于 60%",
+        "artifact": "after",
+        "op": "ratioAbove",
+        "want": 60,
+        "where": {
+          "/_type": "compact",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "both-levels",
+        "title": "立即执行两层",
+        "artifact": "after",
+        "op": "count",
+        "want": 2,
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "same-cycle",
+        "title": "两层共用一个 cycleId",
+        "artifact": "after",
+        "op": "distinct",
+        "want": 1,
+        "pointer": "/cycleId",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "distinct-compact",
+        "title": "两层各有独立 compactId",
+        "artifact": "after",
+        "op": "distinct",
+        "want": 2,
+        "pointer": "/compactId",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "l1-open",
+        "title": "第一阶段尚未关闭周期",
+        "artifact": "events",
+        "op": "eq",
+        "want": false,
+        "pointer": "/cycleComplete",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "l2-final",
+        "title": "第二阶段为周期终态",
+        "artifact": "events",
+        "op": "eq",
+        "want": true,
+        "pointer": "/cycleComplete",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete",
+          "/level": "summary"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sample-auto-escalation-fault",
+    "title": "高于 60% 时在同周期升级 L2 · 注入故障",
+    "group": "自动周期",
+    "source": "internal/compaction/policy.go · internal/llm/run_stream_compact_policy_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "above-60",
+        "title": "L1 后估算高于 60%",
+        "artifact": "after",
+        "op": "ratioAbove",
+        "want": 60,
+        "where": {
+          "/_type": "compact",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "both-levels",
+        "title": "立即执行两层",
+        "artifact": "after",
+        "op": "count",
+        "want": 2,
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "same-cycle",
+        "title": "两层共用一个 cycleId",
+        "artifact": "after",
+        "op": "distinct",
+        "want": 1,
+        "pointer": "/cycleId",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "distinct-compact",
+        "title": "两层各有独立 compactId",
+        "artifact": "after",
+        "op": "distinct",
+        "want": 2,
+        "pointer": "/compactId",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "l1-open",
+        "title": "第一阶段尚未关闭周期",
+        "artifact": "events",
+        "op": "eq",
+        "want": false,
+        "pointer": "/cycleComplete",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete",
+          "/level": "l1_tools"
+        }
+      },
+      {
+        "id": "l2-final",
+        "title": "第二阶段为周期终态",
+        "artifact": "events",
+        "op": "eq",
+        "want": true,
+        "pointer": "/cycleComplete",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete",
+          "/level": "summary"
+        }
+      }
+    ],
+    "detects": [
+      "above-60",
+      "same-cycle",
+      "distinct-compact",
+      "l1-open",
+      "l2-final"
+    ]
+  },
+  {
+    "id": "sample-provider-retry",
+    "title": "业务 Provider 超窗只重试一次",
+    "group": "自动周期",
+    "source": "docs/API与协议.md § /api/compact · internal/llm/run_stream_compact_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "two-requests",
+        "title": "首次请求与唯一重试",
+        "artifact": "resume",
+        "op": "count",
+        "want": 2,
+        "pick": "/*"
+      },
+      {
+        "id": "both-overflow",
+        "title": "两次均为 Provider 超窗 HTTP 状态",
+        "artifact": "resume",
+        "op": "eq",
+        "want": [
+          400,
+          400
+        ],
+        "pointer": "/httpStatus",
+        "pick": "/*"
+      },
+      {
+        "id": "run-uncompactable",
+        "title": "第二次溢出的 Run 实际终态",
+        "artifact": "events",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/code",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "run.error"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sample-provider-retry-fault",
+    "title": "业务 Provider 超窗只重试一次 · 注入故障",
+    "group": "自动周期",
+    "source": "docs/API与协议.md § /api/compact · internal/llm/run_stream_compact_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "two-requests",
+        "title": "首次请求与唯一重试",
+        "artifact": "resume",
+        "op": "count",
+        "want": 2,
+        "pick": "/*"
+      },
+      {
+        "id": "both-overflow",
+        "title": "两次均为 Provider 超窗 HTTP 状态",
+        "artifact": "resume",
+        "op": "eq",
+        "want": [
+          400,
+          400
+        ],
+        "pointer": "/httpStatus",
+        "pick": "/*"
+      },
+      {
+        "id": "run-uncompactable",
+        "title": "第二次溢出的 Run 实际终态",
+        "artifact": "events",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/code",
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "run.error"
+        }
+      }
+    ],
+    "detects": [
+      "two-requests",
+      "both-overflow",
+      "run-uncompactable"
+    ]
+  },
+  {
+    "id": "sample-no-candidate",
+    "title": "L2 无候选仍保留终态证据",
+    "group": "自动周期",
+    "source": "docs/API与协议.md § /api/compact",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "empty-candidates",
+        "title": "无候选历史的压缩终态",
+        "artifact": "after",
+        "op": "eq",
+        "want": "no_compactable_history",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-new-checkpoint",
+        "title": "无候选时无 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "no-model",
+        "title": "无候选不请求摘要模型",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-no-candidate-fault",
+    "title": "L2 无候选仍保留终态证据 · 注入故障",
+    "group": "自动周期",
+    "source": "docs/API与协议.md § /api/compact",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "empty-candidates",
+        "title": "无候选历史的压缩终态",
+        "artifact": "after",
+        "op": "eq",
+        "want": "no_compactable_history",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-new-checkpoint",
+        "title": "无候选时无 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "no-model",
+        "title": "无候选不请求摘要模型",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "empty-candidates",
+      "no-new-checkpoint",
+      "no-model"
+    ]
+  },
+  {
+    "id": "sample-l0",
+    "title": "L0 和旧字符串标记读取",
+    "group": "L0 / L1",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "raw-l0",
+        "title": "物理记录保留 L0 原文",
+        "artifact": "after",
+        "op": "has",
+        "want": "L0_SECRET_PAYLOAD",
+        "pointer": "/messages/*/content",
+        "where": {
+          "/_compact/level": "L0"
+        }
+      },
+      {
+        "id": "project-l0",
+        "title": "模型看不到被整行排除的 L0 或旧标记",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "SECRET_PAYLOAD",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "visible",
+        "title": "未标记正文保持可见",
+        "artifact": "resume",
+        "op": "has",
+        "want": "VISIBLE_ANCHOR",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-l0-fault",
+    "title": "L0 和旧字符串标记读取 · 注入故障",
+    "group": "L0 / L1",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "raw-l0",
+        "title": "物理记录保留 L0 原文",
+        "artifact": "after",
+        "op": "has",
+        "want": "L0_SECRET_PAYLOAD",
+        "pointer": "/messages/*/content",
+        "where": {
+          "/_compact/level": "L0"
+        }
+      },
+      {
+        "id": "project-l0",
+        "title": "模型看不到被整行排除的 L0 或旧标记",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "SECRET_PAYLOAD",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "visible",
+        "title": "未标记正文保持可见",
+        "artifact": "resume",
+        "op": "has",
+        "want": "VISIBLE_ANCHOR",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "raw-l0",
+      "project-l0",
+      "visible"
+    ]
+  },
+  {
+    "id": "sample-l1-small",
+    "title": "L1 保留 5 个完整轮",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 200000 · 保护最近 5 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 7,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 5,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-l1-small-fault",
+    "title": "L1 保留 5 个完整轮 · 注入故障",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 200000 · 保护最近 5 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 7,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 5,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "cleared-rounds",
+      "kept-reasons",
+      "no-summary-model"
+    ]
+  },
+  {
+    "id": "sample-l1-medium",
+    "title": "L1 保留 7 个完整轮",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 200001 · 保护最近 7 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 5,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 7,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-l1-medium-fault",
+    "title": "L1 保留 7 个完整轮 · 注入故障",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 200001 · 保护最近 7 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 5,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 7,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "cleared-rounds",
+      "kept-reasons",
+      "no-summary-model"
+    ]
+  },
+  {
+    "id": "sample-l1-large",
+    "title": "L1 保留 10 个完整轮",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 1000000 · 保护最近 10 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 2,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 10,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-l1-large-fault",
+    "title": "L1 保留 10 个完整轮 · 注入故障",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 1000000 · 保护最近 10 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 2,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 10,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "cleared-rounds",
+      "kept-reasons",
+      "no-summary-model"
+    ]
+  },
+  {
+    "id": "sample-l1-override",
+    "title": "L1 保留 6 个完整轮（覆盖值）",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 1000000 · 保护最近 6 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 6,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 6,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-l1-override-fault",
+    "title": "L1 保留 6 个完整轮（覆盖值） · 注入故障",
+    "group": "L0 / L1",
+    "source": "internal/compaction/policy.go · internal/chat/compact_categories_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "cleared-rounds",
+        "title": "窗口 1000000 · 保护最近 6 个完整轮",
+        "artifact": "after",
+        "op": "count",
+        "want": 6,
+        "where": {
+          "/_compact/level": "L1"
+        }
+      },
+      {
+        "id": "kept-reasons",
+        "title": "模型投影继续携带被保护的 reasoning",
+        "artifact": "resume",
+        "op": "count",
+        "want": 6,
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-summary-model",
+        "title": "L1 不发起摘要请求",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "cleared-rounds",
+      "kept-reasons",
+      "no-summary-model"
+    ]
+  },
+  {
+    "id": "sample-l1-projection",
+    "title": "推理兼容、工具批次、未完交互、附件与 steer",
+    "group": "L0 / L1",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/reasoning_compact_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "preserve-reasoning",
+        "title": "兼容配置要求回传的推理仍存在",
+        "artifact": "resume",
+        "op": "has",
+        "want": "PRESERVE_REASONING",
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "old-tool-pair",
+        "title": "完整旧工具组的两个结果均移出模型投影",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "OLD_TOOL_",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "incomplete-kept",
+        "title": "待办工具组的现有工具调用仍保留",
+        "artifact": "resume",
+        "op": "has",
+        "want": "pending-tool",
+        "pointer": "/body/messages/*/tool_calls/*/id",
+        "pick": "/*"
+      },
+      {
+        "id": "reference",
+        "title": "引用/附件原值仍进入模型请求",
+        "artifact": "resume",
+        "op": "has",
+        "want": "RESOURCE_REF_ATTACHMENT",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "steer",
+        "title": "后续 steer 原文仍进入模型请求",
+        "artifact": "resume",
+        "op": "has",
+        "want": "STEER_KEEP",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "body",
+        "title": "旧轮普通正文仍在模型投影",
+        "artifact": "resume",
+        "op": "has",
+        "want": "PUBLIC_BODY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-legacy-row",
+        "title": "现代 L1 不追加旧式工具压缩行",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.tool"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sample-l1-projection-fault",
+    "title": "推理兼容、工具批次、未完交互、附件与 steer · 注入故障",
+    "group": "L0 / L1",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/reasoning_compact_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "preserve-reasoning",
+        "title": "兼容配置要求回传的推理仍存在",
+        "artifact": "resume",
+        "op": "has",
+        "want": "PRESERVE_REASONING",
+        "pointer": "/body/messages/*/reasoning_content",
+        "pick": "/*"
+      },
+      {
+        "id": "old-tool-pair",
+        "title": "完整旧工具组的两个结果均移出模型投影",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "OLD_TOOL_",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "incomplete-kept",
+        "title": "待办工具组的现有工具调用仍保留",
+        "artifact": "resume",
+        "op": "has",
+        "want": "pending-tool",
+        "pointer": "/body/messages/*/tool_calls/*/id",
+        "pick": "/*"
+      },
+      {
+        "id": "reference",
+        "title": "引用/附件原值仍进入模型请求",
+        "artifact": "resume",
+        "op": "has",
+        "want": "RESOURCE_REF_ATTACHMENT",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "steer",
+        "title": "后续 steer 原文仍进入模型请求",
+        "artifact": "resume",
+        "op": "has",
+        "want": "STEER_KEEP",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "body",
+        "title": "旧轮普通正文仍在模型投影",
+        "artifact": "resume",
+        "op": "has",
+        "want": "PUBLIC_BODY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-legacy-row",
+        "title": "现代 L1 不追加旧式工具压缩行",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.tool"
+        }
+      }
+    ],
+    "detects": [
+      "preserve-reasoning",
+      "old-tool-pair",
+      "incomplete-kept",
+      "reference",
+      "steer",
+      "body",
+      "no-legacy-row"
+    ]
+  },
+  {
+    "id": "sample-active-chain",
+    "title": "活动根 Run、已加载历史、二次 L2 与运行期提示",
+    "group": "L2 / TEAM",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/run_compact_snapshot_test.go · internal/llm/compact_runtime_prompts_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "only-loaded",
+        "title": "摘要只用当前 Run 实际载入的历史",
+        "artifact": "summary",
+        "op": "has",
+        "want": "ACTUALLY_LOADED",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "avoid-unloaded",
+        "title": "不重新注入未载入的原行",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "UNLOADED_RAW",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "prior-summary",
+        "title": "再次压缩使用上一版摘要",
+        "artifact": "summary",
+        "op": "has",
+        "want": "PREVIOUS_V4_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-runtime-input",
+        "title": "运行期提醒不送摘要",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "RESULT_SUBMIT_REMINDER",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "runtime-tail-once",
+        "title": "续跑尾部只有一份运行期提醒",
+        "artifact": "resume",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "reminder-once",
+        "title": "提醒内容仅出现一次",
+        "artifact": "resume",
+        "op": "count",
+        "want": 1,
+        "pick": "/*/body/messages/*",
+        "where": {
+          "/content": "RESULT_SUBMIT_REMINDER"
+        }
+      },
+      {
+        "id": "active-scope",
+        "title": "实际审计落盘的 scope 为 run",
+        "artifact": "after",
+        "op": "eq",
+        "want": "run",
+        "pointer": "/scope",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "active-latest",
+        "title": "最新 checkpoint 是 v4",
+        "artifact": "after",
+        "op": "eq",
+        "want": 4,
+        "pointer": "/version",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "newest-used",
+        "title": "只恢复最新摘要",
+        "artifact": "resume",
+        "op": "has",
+        "want": "LATEST_V4_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-previous",
+        "title": "续跑不恢复上一版摘要",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "PREVIOUS_V4_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-active-chain-fault",
+    "title": "活动根 Run、已加载历史、二次 L2 与运行期提示 · 注入故障",
+    "group": "L2 / TEAM",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/run_compact_snapshot_test.go · internal/llm/compact_runtime_prompts_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "only-loaded",
+        "title": "摘要只用当前 Run 实际载入的历史",
+        "artifact": "summary",
+        "op": "has",
+        "want": "ACTUALLY_LOADED",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "avoid-unloaded",
+        "title": "不重新注入未载入的原行",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "UNLOADED_RAW",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "prior-summary",
+        "title": "再次压缩使用上一版摘要",
+        "artifact": "summary",
+        "op": "has",
+        "want": "PREVIOUS_V4_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-runtime-input",
+        "title": "运行期提醒不送摘要",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "RESULT_SUBMIT_REMINDER",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "runtime-tail-once",
+        "title": "续跑尾部只有一份运行期提醒",
+        "artifact": "resume",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "reminder-once",
+        "title": "提醒内容仅出现一次",
+        "artifact": "resume",
+        "op": "count",
+        "want": 1,
+        "pick": "/*/body/messages/*",
+        "where": {
+          "/content": "RESULT_SUBMIT_REMINDER"
+        }
+      },
+      {
+        "id": "active-scope",
+        "title": "实际审计落盘的 scope 为 run",
+        "artifact": "after",
+        "op": "eq",
+        "want": "run",
+        "pointer": "/scope",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "active-latest",
+        "title": "最新 checkpoint 是 v4",
+        "artifact": "after",
+        "op": "eq",
+        "want": 4,
+        "pointer": "/version",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "newest-used",
+        "title": "只恢复最新摘要",
+        "artifact": "resume",
+        "op": "has",
+        "want": "LATEST_V4_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "no-previous",
+        "title": "续跑不恢复上一版摘要",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "PREVIOUS_V4_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "only-loaded",
+      "avoid-unloaded",
+      "prior-summary",
+      "no-runtime-input",
+      "reminder-once",
+      "active-scope",
+      "active-latest",
+      "newest-used",
+      "no-previous"
+    ]
+  },
+  {
+    "id": "sample-team",
+    "title": "TEAM 工作归属、成员隔离与跨边界工具组",
+    "group": "L2 / TEAM",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/raw_messages_team_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "team-owner",
+        "title": "共享工作带实际成员与任务归属",
+        "artifact": "summary",
+        "op": "has",
+        "want": "[actor=researcher task=verify] TOOL_FINDING",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "team-isolation",
+        "title": "不混入其他成员的系统提示或推理",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "OTHER_PRIVATE_",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "group-boundary",
+        "title": "跨物理边界的成员工具组完整保留",
+        "artifact": "resume",
+        "op": "ordered",
+        "want": [
+          "TOOL_CALL_A",
+          "TOOL_RESULT_A"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "steer-order",
+        "title": "向模型投影时 steer 在成员工具组之后",
+        "artifact": "resume",
+        "op": "ordered",
+        "want": [
+          "TOOL_RESULT_A",
+          "STEER_AFTER"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-team-fault",
+    "title": "TEAM 工作归属、成员隔离与跨边界工具组 · 注入故障",
+    "group": "L2 / TEAM",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/raw_messages_team_test.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "team-owner",
+        "title": "共享工作带实际成员与任务归属",
+        "artifact": "summary",
+        "op": "has",
+        "want": "[actor=researcher task=verify] TOOL_FINDING",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "team-isolation",
+        "title": "不混入其他成员的系统提示或推理",
+        "artifact": "summary",
+        "op": "lacks",
+        "want": "OTHER_PRIVATE_",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "group-boundary",
+        "title": "跨物理边界的成员工具组完整保留",
+        "artifact": "resume",
+        "op": "ordered",
+        "want": [
+          "TOOL_CALL_A",
+          "TOOL_RESULT_A"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "steer-order",
+        "title": "向模型投影时 steer 在成员工具组之后",
+        "artifact": "resume",
+        "op": "ordered",
+        "want": [
+          "TOOL_RESULT_A",
+          "STEER_AFTER"
+        ],
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "team-owner",
+      "team-isolation",
+      "group-boundary",
+      "steer-order"
+    ]
+  },
+  {
+    "id": "sample-legacy",
+    "title": "冷读旧 checkpoint 保持逻辑兼容",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/compact_logical.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "legacy-before",
+        "title": "保留旧 version 2 checkpoint 的物理取证",
+        "artifact": "after",
+        "op": "eq",
+        "want": 2,
+        "pointer": "/version",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "legacy-usable",
+        "title": "兼容旧逻辑 checkpoint 消息",
+        "artifact": "resume",
+        "op": "has",
+        "want": "LEGACY_LOGICAL_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "legacy-no-resurrection",
+        "title": "旧 checkpoint 覆盖的原文未复活",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "OLD_COVERED_ORIGINAL",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-legacy-fault",
+    "title": "冷读旧 checkpoint 保持逻辑兼容 · 注入故障",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/compact_logical.go",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "legacy-before",
+        "title": "保留旧 version 2 checkpoint 的物理取证",
+        "artifact": "after",
+        "op": "eq",
+        "want": 2,
+        "pointer": "/version",
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "legacy-usable",
+        "title": "兼容旧逻辑 checkpoint 消息",
+        "artifact": "resume",
+        "op": "has",
+        "want": "LEGACY_LOGICAL_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      },
+      {
+        "id": "legacy-no-resurrection",
+        "title": "旧 checkpoint 覆盖的原文未复活",
+        "artifact": "resume",
+        "op": "lacks",
+        "want": "OLD_COVERED_ORIGINAL",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "legacy-before",
+      "legacy-usable",
+      "legacy-no-resurrection"
+    ]
+  },
+  {
+    "id": "sample-prefix-append",
+    "title": "冻结前缀与摘要期间追加尾部",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/compact_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "unchanged-tail",
+        "title": "晚到尾部仍为连续物理尾部，原文保持",
+        "artifact": "after",
+        "op": "physical",
+        "want": "mutation"
+      },
+      {
+        "id": "tail-appended",
+        "title": "提交后仍有晚到的内容",
+        "artifact": "after",
+        "op": "has",
+        "want": "TAIL_APPENDED_DURING_SUMMARY",
+        "pointer": "/message",
+        "where": {
+          "/_type": "query"
+        }
+      },
+      {
+        "id": "tail-in-resume",
+        "title": "晚到的消息进入下一次业务请求",
+        "artifact": "resume",
+        "op": "has",
+        "want": "TAIL_APPENDED_DURING_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-prefix-append-fault",
+    "title": "冻结前缀与摘要期间追加尾部 · 注入故障",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/chat/compact_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "unchanged-tail",
+        "title": "晚到尾部仍为连续物理尾部，原文保持",
+        "artifact": "after",
+        "op": "physical",
+        "want": "mutation"
+      },
+      {
+        "id": "tail-appended",
+        "title": "提交后仍有晚到的内容",
+        "artifact": "after",
+        "op": "has",
+        "want": "TAIL_APPENDED_DURING_SUMMARY",
+        "pointer": "/message",
+        "where": {
+          "/_type": "query"
+        }
+      },
+      {
+        "id": "tail-in-resume",
+        "title": "晚到的消息进入下一次业务请求",
+        "artifact": "resume",
+        "op": "has",
+        "want": "TAIL_APPENDED_DURING_SUMMARY",
+        "pointer": "/body/messages/*/content",
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "unchanged-tail",
+      "tail-appended",
+      "tail-in-resume"
+    ]
+  },
+  {
+    "id": "sample-input-budget",
+    "title": "摘要输入超本地预算",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary_input_too_large",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "summary_input_too_large",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-input-budget-fault",
+    "title": "摘要输入超本地预算 · 注入故障",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "summary_input_too_large",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "summary_input_too_large",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "terminal",
+      "detail",
+      "disk-terminal",
+      "disk-detail",
+      "no-success-event",
+      "no-checkpoint",
+      "rollback",
+      "summary-call-count",
+      "no-resume"
+    ]
+  },
+  {
+    "id": "sample-after-budget",
+    "title": "摘要完成后仍超业务窗口",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-after-budget-fault",
+    "title": "摘要完成后仍超业务窗口 · 注入故障",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "context_window_uncompactable",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "terminal",
+      "detail",
+      "disk-terminal",
+      "disk-detail",
+      "no-success-event",
+      "no-checkpoint",
+      "rollback",
+      "summary-call-count",
+      "no-resume"
+    ]
+  },
+  {
+    "id": "sample-commit",
+    "title": "历史故障 · 冻结前缀失效后误报成功",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "compact_persist_failed",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "compact_persist_failed",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ]
+  },
+  {
+    "id": "sample-commit-fault",
+    "title": "历史故障 · 冻结前缀失效后误报成功 · 注入故障",
+    "group": "持久化与失败",
+    "source": "docs/会话存储与回放.md § 上下文压缩 checkpoint · internal/server/handler_compact_single_call_test.go · docs/reviews/context-compaction-2026-11-15 · docs/reviews/context-compaction-review-fixes-2026-11-15",
+    "scenario": "sample",
+    "rules": [
+      {
+        "id": "terminal",
+        "title": "API 压缩终态为失败",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/body/data/status"
+      },
+      {
+        "id": "detail",
+        "title": "API 返回指定失败类型",
+        "artifact": "receipt",
+        "op": "eq",
+        "want": "compact_persist_failed",
+        "pointer": "/body/data/detail"
+      },
+      {
+        "id": "disk-terminal",
+        "title": "物理审计行的终态为失败",
+        "artifact": "after",
+        "op": "eq",
+        "want": "failed",
+        "pointer": "/status",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "disk-detail",
+        "title": "物理审计保留具体失败类型",
+        "artifact": "after",
+        "op": "eq",
+        "want": "compact_persist_failed",
+        "pointer": "/detail",
+        "where": {
+          "/_type": "compact"
+        }
+      },
+      {
+        "id": "no-success-event",
+        "title": "冷回放没有压缩完成事件",
+        "artifact": "events",
+        "op": "count",
+        "want": 0,
+        "pick": "/data/events/*",
+        "where": {
+          "/type": "context.compact.complete"
+        }
+      },
+      {
+        "id": "no-checkpoint",
+        "title": "失败不插入 checkpoint",
+        "artifact": "after",
+        "op": "count",
+        "want": 0,
+        "where": {
+          "/_type": "compact.checkpoint"
+        }
+      },
+      {
+        "id": "rollback",
+        "title": "失败不提交标记或改写原历史",
+        "artifact": "after",
+        "op": "unchanged",
+        "want": "before"
+      },
+      {
+        "id": "summary-call-count",
+        "title": "摘要 Provider 请求次数",
+        "artifact": "summary",
+        "op": "count",
+        "want": 1,
+        "pick": "/*"
+      },
+      {
+        "id": "no-resume",
+        "title": "失败后 harness 没有发起续聊",
+        "artifact": "resume",
+        "op": "count",
+        "want": 0,
+        "pick": "/*"
+      }
+    ],
+    "detects": [
+      "terminal",
+      "detail",
+      "disk-terminal",
+      "disk-detail",
+      "no-success-event",
+      "no-checkpoint",
+      "rollback",
+      "summary-call-count",
+      "no-resume"
+    ]
+  }
+]

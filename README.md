@@ -6,6 +6,8 @@ ZenMind Agent Platform 验证工具集合。每个子项目直接放在仓库根
 
 | 子项目 | 用途 | 状态 |
 | --- | --- | --- |
+| [cli-auditor](cli-auditor/README.md) | 真实 Platform CLI 的 Catalog、Query、Execute 用例、协议证据与历史对比 | 本地审核台 |
+| [context-compaction-auditor](context-compaction-auditor/README.md) | Platform 上下文压缩用例、模型证据检查、导入与回归对比 | 本地诊断应用 |
 | [shell-ast-auditor](shell-ast-auditor/README.md) | Go + React 的 Shell 测试集、运行结果及回归对比 | 本地诊断应用 |
 | [schema-auditor](schema-auditor/README.md) | JSONL、SSE、WebSocket、Live Events 的结构校验与跨记录审计 | 已可用 |
 | [chat-validator](chat-validator/README.md) | 通过多轮对话验证 Chat、Project、BOT 等场景的反馈与行为 | 设计阶段，执行器待实现 |

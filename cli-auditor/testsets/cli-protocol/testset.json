@@ -1,0 +1,6 @@
+{
+  "id": "cli-protocol",
+  "title": "完整 CLI 协议回归",
+  "description": "真实 CLI 连接本机受控 HTTP／SSE 服务。用例串行，每条使用独立会话。",
+  "environment": "fixture"
+}

@@ -1,0 +1,30 @@
+{
+  "name": "cli-auditor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/service.mjs start",
+    "stop": "node scripts/service.mjs stop",
+    "status": "node scripts/service.mjs status",
+    "test": "go test ./... && node --test scripts/ui-state.test.mjs",
+    "build": "tsc --noEmit && vite build && go build -o bin/cli-auditor ./cmd/server",
+    "test:integration": "node scripts/accept.mjs fixture",
+    "test:instance": "node scripts/accept.mjs instance",
+    "test:browser": "node scripts/browser.mjs",
+    "test:instance:isolated": "node scripts/isolated-instance.mjs",
+    "test:integration:linux": "node scripts/linux-regression.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.23",
+    "@types/react-dom": "18.3.7",
+    "playwright": "1.65.1",
+    "typescript": "5.8.3",
+    "vite": "5.4.19"
+  }
+}

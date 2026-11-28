@@ -1,0 +1,6 @@
+{
+  "id": "instance-smoke",
+  "title": "真实实例 Smoke",
+  "description": "先读取目录。随后以 default 权限创建一条 Query Chat（含一次续聊）和一条 Execute Chat，无附件上传。",
+  "environment": "instance"
+}

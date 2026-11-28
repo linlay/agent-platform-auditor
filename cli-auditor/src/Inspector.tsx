@@ -1,0 +1,82 @@
+import { ArrowLeft, Check, ChevronDown, X, CircleHelp } from "lucide-react"
+import { useState } from "react"
+import { Badge, Code, Empty } from "./controls"
+import { expected, labels, pretty } from "./domain"
+import type { Case, Observation, Result, Target } from "./domain"
+
+const tabs=["逐项断言","进程","事件与请求","实例回读"]
+export function Inspector({item,result,loading,onBack,onRun,canRun,busy,target}:{
+  item?:Case;result?:Result;loading?:boolean;onBack?:()=>void;onRun?:()=>void;canRun?:boolean;busy?:boolean;target?:Target
+}){
+  const [tab,setTab]=useState(tabs[0])
+  const [step,setStep]=useState(0)
+  if(!item)return <aside className="panel inspector"><Empty>选择一条用例查看其预期和证据。</Empty></aside>
+  const index=Math.min(step,item.steps.length-1)
+  const observation=result?.steps[index]
+  const def=item.steps[index]
+  const firstFailure=observation?.checks.find(c=>c.status!=="pass")
+  const actual=observation?.process.exit
+  const wanted=def.checks?.find(c=>c.path==="process.exit")?.value
+  return <aside className="panel inspector" aria-label="用例详情">
+    <div className="inspector-head">
+      {onBack && <button type="button" className="ghost mobile-back" onClick={onBack}><ArrowLeft/> 返回用例</button>}
+      <div className="split"><div className="detail-id mono">{item.id}</div>{result && <Badge status={result.status}/>}</div>
+      <h2>{item.title}</h2>
+      <p>{item.purpose}</p>
+      <div className="detail-action">
+        <span className="muted">{observation ? `预期退出 ${wanted ?? "—"}，实际退出 ${actual ?? "—"}` : `预期退出 ${expected(item)}`}
+          {firstFailure && <> · <strong className={firstFailure.status==="fail"?"danger":""}>{firstFailure.label}{firstFailure.status==="fail"?"未满足":"证据不足"}</strong></>}
+        </span>
+        {onRun && <button type="button" className="secondary" disabled={!canRun || busy} aria-busy={busy} onClick={onRun} title={!canRun?"需要可用的 CLI 和目标":undefined}>{busy?"处理中…":"运行此例"}</button>}
+      </div>
+      {result?.reason && <p className="notice">{result.reason}</p>}
+      {observation && (observation.platformState!=="unknown" || observation.identity.chatId) && <div className="identity">
+        <Badge status={observation.platformState}/>{observation.identity.chatId && <code title={observation.identity.chatId}>{observation.identity.chatId}</code>}
+      </div>}
+    </div>
+    {item.steps.length>1 && <div className="step-nav" aria-label="用例步骤">{item.steps.map((s,i)=><button type="button" key={i} aria-pressed={index===i} className={index===i?"primary":"ghost"} onClick={()=>setStep(i)}>步骤 {i+1} · {s.argv[0]}</button>)}</div>}
+    <div className="tabs" aria-label="证据视图">{tabs.map(t=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
+    <div className="detail-body" aria-busy={loading}>
+      {loading && <p role="status" className="muted">正在读取证据…</p>}
+      {tab===tabs[0] && <div className="assertions">
+        {observation ? (observation.checks.length ? observation.checks.map((c,i)=><div className={`assertion ${c.status}`} key={i}>
+          <span className="check-icon" aria-hidden="true">{c.status==="pass"?<Check/>:c.status==="fail"?<X/>:<CircleHelp/>}</span>
+          <div><div className="split"><strong>{c.label}</strong><span className="assert-status">{labels[c.status]}</span></div>
+            <code title={c.path}>{c.path}</code>
+            <div className="assert-values"><span>预期 {labels[c.op==="schema"?"schema_check":c.op]} <code>{pretty(c.value)}</code></span><span>实际 <code>{pretty(c.actual)}</code></span></div>
+          </div>
+        </div>) : <Empty>本次自由测试没有设置预期。</Empty>) : (def.checks?.length ? def.checks.map((c,i)=><div className="assertion expected" key={i}><span className="check-icon"><CircleHelp/></span><div><strong>{c.label}</strong><code>{c.path}</code><div className="assert-values"><span>预期 {labels[c.op==="schema"?"schema_check":c.op]} <code>{pretty(c.value)}</code></span></div></div></div>) : <Empty>运行后可查看进程证据。</Empty>)}
+      </div>}
+      {tab===tabs[1] && <div className="evidence-grid">
+        <Evidence label="argv" value={observation?.process.argv ?? def.argv}/>
+        <Evidence label="stdin" value={observation?.process.stdin ?? def.stdin ?? ""}/>
+        <div className="split process-context"><span className="muted">本地目录 · {observation?.process.cwd ?? "临时用例目录"}</span><span className="muted">目标 Agent · {target?.agent ?? "见 argv"}</span></div>
+        {observation && <>
+          <div className="notice">退出 {actual ?? "—"} · {observation.process.durationMs.toLocaleString()} ms
+            {observation.process.signal && ` · ${observation.process.signal}`}{observation.process.interrupted && " · 已发送中断"}{observation.process.forced && " · 已强制结束"}
+            {observation.process.error && <p className="danger">{observation.process.error}</p>}</div>
+          <Evidence label={`stdout · ${observation.process.stdout.bytes.toLocaleString()} 字节${observation.process.stdout.truncated?" · 采集已截断":""}`} value={observation.process.stdout.text}/>
+          <Evidence label={`stderr · ${observation.process.stderr.bytes.toLocaleString()} 字节${observation.process.stderr.truncated?" · 采集已截断":""}`} value={observation.process.stderr.text}/>
+        </>}
+        {!!item.samples?.length && <Evidence label="本地样本摘要" value={item.samples}/>}
+      </div>}
+      {tab===tabs[2] && (observation ? <Requests observation={observation} target={target}/> : <Empty>运行后查看公开事件与受控服务请求。</Empty>)}
+      {tab===tabs[3] && <div className="evidence-grid">
+        {observation && <><Evidence label="关联系统身份" value={observation.identity}/><Badge status={observation.platformState}/></>}
+        {observation?.readback ? <Evidence label="来源 · 实例只读 API" value={observation.readback}/> : <Empty>{target?.id==="fixture"?"本机受控服务的请求与回执见「事件与请求」。":"此步骤没有实例回读证据。"}</Empty>}
+      </div>}
+    </div>
+    <footer className="source">依据 · {item.source}</footer>
+  </aside>
+}
+function Evidence({label,value}:{label:string;value:unknown}){return <section><div className="evidence-label">{label} <span>只读</span></div><Code label={label} value={pretty(value)}/></section>}
+function Requests({observation,target}:{observation:Observation;target?:Target}){
+  return <div className="evidence-grid">
+    <Evidence label="CLI 识别身份" value={observation.identity}/>
+    <h3>公开事件时间线</h3>
+    {observation.events?.length ? observation.events.map((event,i)=><details className="event" key={i}><summary><span>{String(event.type??"事件")}</span><span className="muted mono">{String(event.timestamp??i+1)}</span><ChevronDown size={15}/></summary><Code label={String(event.type??"事件")} value={pretty(event)}/></details>) : <p className="muted">当前输出未采集 JSONL 事件。</p>}
+    <h3>受控服务请求 · {observation.requests.length}</h3>
+    {!observation.requests.length && <p className="muted">{target?.id==="fixture"?"受控服务未收到请求。":"真实实例通过 CLI 访问，服务端入站请求不可见。"}</p>}
+    {observation.requests.map((request,i)=><details className="event" key={i}><summary><span className="mono">{i+1}. {request.method} {request.path}</span><span className={request.httpStatus>=400?"danger":"muted"}>{request.httpStatus}</span><ChevronDown size={15}/></summary><Code label={request.path} value={pretty(request)}/></details>)}
+  </div>
+}
