@@ -131,17 +131,27 @@ tr.selected td{background:var(--blue-soft)}
 .badge-running,.badge-observe,.badge-added,.badge-changed{color:var(--blue-text);background:var(--blue-soft)}
 .list-footer{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;padding-top:8px}
 .inspector{display:flex;flex-direction:column;min-width:0}
-.inspector-head{padding:16px 16px 12px;display:grid;gap:4px;min-width:0}
-.inspector-head h2{font-size:17px;line-height:23px}
-.detail-id{color:var(--blue-text)}
-.detail-action,.identity{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.detail-action{justify-content:space-between;margin-top:4px}
-.identity{margin-top:4px}
+.inspector-head{padding:4px 10px 0;display:grid;gap:4px;min-width:0}
+.inspector-heading,.inspector-actions{display:flex;align-items:center;gap:6px;min-width:0}
+.inspector-title{flex:1 1 auto}
+.inspector-title h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inspector-actions{flex:none}
+.inspector-status{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;overflow-wrap:anywhere}
+.inspector-actions .detail-run svg{display:none}
 .step-nav,.tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px}
-.tabs{padding-top:4px;border-bottom:1px solid var(--border);flex:none}
+.tabs{padding-top:2px;border-bottom:1px solid var(--border);flex:none}
 .tabs button{background:transparent;border-radius:6px 6px 0 0;color:var(--muted)}
 .tabs button[aria-pressed=true]{color:var(--blue-text);border-bottom-color:var(--blue);background:var(--blue-soft)}
 .detail-body{min-width:0;padding:12px}
+@media(min-width:761px){
+  .case-workspace{min-height:0;overflow:hidden}
+  .case-split{flex:1 1 0;min-height:0;align-items:stretch}
+  .case-split .inspector{min-height:0}
+  .case-split :is(.case-toolbar,.list-footer,.inspector-head,.step-nav){flex:none}
+  .case-split :is(.table-scroll,.detail-body){flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .case-split th{position:sticky;top:0;z-index:1}
+}
+.case-split :is(.table-scroll,.detail-body):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .assertions,.evidence-grid{display:grid;gap:8px}
 .assertion{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--field);overflow-wrap:anywhere}
 .assertion.fail{border-color:var(--danger-border);background:var(--danger-bg)}
@@ -222,7 +232,7 @@ dialog::backdrop{background:#121e2e56}
   .show-detail .work-grid>.list-panel,.show-detail>.page-heading,.show-detail .history-heading,.show-detail .compare-panel{display:none}
   .show-detail .work-grid{margin-top:0}
   .show-detail .work-grid>.inspector{display:flex}
-  .show-detail .inspector .mobile-back{display:inline-flex;justify-self:start}
+  .show-detail .inspector .mobile-back{display:inline-flex;flex:none}
   .case-table td{height:64px}
   td{height:52px}
   .search-control{min-width:0;flex:1 1 135px}
@@ -290,10 +300,16 @@ dialog::backdrop{background:#121e2e56}
   .case-toolbar .run-action{padding-inline:6px}
   .case-toolbar .search-control{flex:1 1 0}
   .show-detail .mobile-cancel{display:inline-flex}
-  .detail-action:has(.mobile-cancel) .detail-run{display:none}
-  .history-heading .run-action{max-width:44px;font-size:0;gap:0}
+  .inspector-head{padding-inline:4px}
+  .inspector-heading,.inspector-title,.inspector-actions{gap:2px}
+  .inspector-actions .detail-run span,.inspector-actions:has(.mobile-cancel) .detail-run{display:none}
+  .inspector-actions .detail-run svg{display:block}
+  :is(.history-heading,.inspector-actions) .run-action{max-width:44px;font-size:0;gap:0}
   .history-heading .run-action svg{width:18px;height:18px}
   .comparison-toolbar,.comparison-runs{gap:4px}
   .comparison-toolbar h2{font-size:14px}
   .comparison-filter .select-control{width:69px}
+}
+@media(max-width:420px){
+  .inspector-title h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:17px;white-space:normal;overflow-wrap:anywhere}
 }

@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, X, CircleHelp } from "lucide-react"
+import { ArrowLeft, Check, ChevronDown, CircleHelp, Play, X } from "lucide-react"
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { Badge, Code, Empty, HelpTip } from "./controls"
@@ -13,8 +13,8 @@ function agentFromArgv(argv:string[],fallback?:string){
   return agent==="{{agent}}" ? fallback??"—" : agent??"—"
 }
 
-export function Inspector({item,result,loading,onBack,onRun,canRun,busy,target,cancel}:{
-  item?:Case;result?:Result;loading?:boolean;onBack?:()=>void;onRun?:()=>void;canRun?:boolean;busy?:boolean;target?:Target;cancel?:ReactNode
+export function Inspector({item,result,loading,onBack,onRun,canRun,busy,target,cancel,splitScroll}:{
+  item?:Case;result?:Result;loading?:boolean;onBack?:()=>void;onRun?:()=>void;canRun?:boolean;busy?:boolean;target?:Target;cancel?:ReactNode;splitScroll?:boolean
 }){
   const [tab,setTab]=useState(0)
   const [step,setStep]=useState(0)
@@ -27,26 +27,41 @@ export function Inspector({item,result,loading,onBack,onRun,canRun,busy,target,c
   const firstFailure=observation?.checks.find(c=>c.status!=="pass")
   const actual=observation?.process.exit
   const wanted=def.checks?.find(c=>c.path==="process.exit")?.value
+  const exitSummary=observation ? `预期退出 ${wanted ?? "—"}，实际退出 ${actual ?? "—"}` : `预期退出 ${expected(item)}`
+  const runState=observation?.platformState??"unknown"
+  const showRunState=runState!=="unknown" && runState!=="completed"
+  const runLabel=busy?"处理中…":"运行此例"
   return <aside className="panel inspector" aria-label="用例详情">
     <div className="inspector-head">
-      {onBack && <button type="button" className="ghost mobile-back" onClick={onBack}><ArrowLeft/> 返回用例</button>}
-      <div className="split"><div className="detail-id mono">{item.id}</div>{result && <Badge status={result.status}/>}</div>
-      <div className="title-with-help"><h2>{item.title}</h2><HelpTip label="查看用例说明">{item.purpose}<div className="muted">{item.source}</div></HelpTip></div>
-      <div className="detail-action">
-        <span className="muted">{observation ? `预期退出 ${wanted ?? "—"}，实际退出 ${actual ?? "—"}` : `预期退出 ${expected(item)}`}
-          {firstFailure && <> · <strong className={firstFailure.status==="fail"?"danger":""}>{firstFailure.label}{firstFailure.status==="fail"?"未满足":"证据不足"}</strong></>}
-        </span>
-        {cancel && <span className="mobile-cancel">{cancel}</span>}
-        {onRun && <button type="button" className="secondary detail-run" disabled={!canRun || busy} aria-busy={busy} onClick={onRun} title={!canRun?"需要可用的 CLI 和目标":undefined}>{busy?"处理中…":"运行此例"}</button>}
+      <div className="inspector-heading">
+        {onBack && <button type="button" className="icon ghost mobile-back" aria-label="返回用例" title="返回用例" onClick={onBack}><ArrowLeft aria-hidden="true"/></button>}
+        <div className="title-with-help inspector-title">
+          <h2 title={item.title}>{item.title}</h2>
+          <HelpTip label="查看用例说明">
+            <strong>{item.title}</strong>
+            <div><code>{item.id}</code> · {exitSummary}</div>
+            <div>{item.purpose}</div>
+            <div className="muted">{item.source}</div>
+          </HelpTip>
+        </div>
+        <div className="inspector-actions">
+          {result && <Badge status={result.status}/>}
+          {cancel && <span className="mobile-cancel">{cancel}</span>}
+          {onRun && <button type="button" className="secondary detail-run" disabled={!canRun || busy} aria-busy={busy} aria-label={runLabel} onClick={onRun} title={canRun?runLabel:"需要可用的 CLI 和目标"}>
+            <Play aria-hidden="true"/><span>{runLabel}</span>
+          </button>}
+        </div>
       </div>
-      {result?.reason && <p className="notice">{result.reason}</p>}
-      {observation && (observation.platformState!=="unknown" || observation.identity.chatId) && <div className="identity">
-        <Badge status={observation.platformState}/>{observation.identity.chatId && <code title={observation.identity.chatId}>{observation.identity.chatId}</code>}
+      {(firstFailure || result?.reason || showRunState) && <div className="inspector-status">
+        {showRunState && <Badge status={runState}/>}
+        {firstFailure && <strong className={firstFailure.status==="fail"?"danger":""}>{firstFailure.label}{firstFailure.status==="fail"?"未满足":"证据不足"}</strong>}
+        {result?.reason && <p>{result.reason}</p>}
       </div>}
     </div>
     {item.steps.length>1 && <div className="step-nav" aria-label="用例步骤">{item.steps.map((s,i)=><button type="button" key={i} aria-pressed={index===i} className={index===i?"primary":"ghost"} onClick={()=>setStep(i)}>步骤 {i+1} · {s.argv[0]}</button>)}</div>}
     <div className="tabs" aria-label="证据视图">{tabNames.map((t,i)=><button type="button" key={t} aria-pressed={tab===i} onClick={()=>setTab(i)}>{t}</button>)}</div>
-    <div className="detail-body" aria-busy={loading}>
+    <div key={splitScroll?`${tab}-${index}`:undefined} className="detail-body" aria-busy={loading}
+      role={splitScroll?"region":undefined} aria-label={splitScroll?"详情内容":undefined} tabIndex={splitScroll?0:undefined}>
       {loading && <p role="status" className="muted">正在读取证据…</p>}
       {tab===0 && <div className="assertions">
         {observation ? (observation.checks.length ? observation.checks.map((c,i)=><div className={`assertion ${c.status}`} key={i}>

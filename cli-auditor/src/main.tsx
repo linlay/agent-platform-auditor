@@ -198,7 +198,7 @@ function App(){
     <Square/>{run.status==="cancelling"?"处理中…":"取消运行"}</button>
   const detailNode=<Inspector key={`${view}-${frozen?.id??""}-${item?.id??"empty"}`} item={item} result={detail} loading={detailLoading} onBack={view==="free"?undefined:back}
     onRun={view==="cases" && item ? ()=>start([item.id]):undefined} canRun={canRun} busy={busy}
-    cancel={view!=="free"?cancelButton:undefined} target={view==="history"?frozen?.target:view==="free"&&item?run?.target:target}/>
+    splitScroll={view==="cases"} cancel={view!=="free"?cancelButton:undefined} target={view==="history"?frozen?.target:view==="free"&&item?run?.target:target}/>
   const batchTotal=current?.cases?.length??suite?.cases.length??0
   const batchCompleted=current?Object.keys(current.results).length:0
   const pendingChats=current?Object.values(current.results).flatMap(result=>result.pending??[]):[]
@@ -216,7 +216,7 @@ function App(){
         {nav.map(({id,label,icon:Icon})=><button type="button" key={id} onClick={()=>go(id)} aria-current={view===id?"page":undefined} title={label}><Icon/><span>{label}</span></button>)}
         <div className="nav-footer"><button type="button" className="ghost" onClick={()=>setInfo(true)} title="运行环境"><CircleHelp/> <span>运行环境</span></button></div>
       </nav>
-      <main ref={canvas} className={`workspace ${mobileDetail?"show-detail":""}`}>
+      <main ref={canvas} className={`workspace${view==="cases"?" case-workspace":""}${mobileDetail?" show-detail":""}`}>
         {error && <p role="alert" className="error-banner">{error}</p>}
         {(view==="cases"||view==="batch") && <>
           <header className="panel page-heading">
@@ -242,7 +242,7 @@ function App(){
           {view==="batch" && current?.error && <p role="alert" className="error-banner">{current.error}</p>}
           {view==="batch" && pendingChats.length>0 && <details className="panel pending-chats"><summary>待处理或未确认的 Chat</summary>
             <Code label="待处理 Chat" value={pretty(pendingChats)}/></details>}
-          <div className="work-grid">
+          <div className={`work-grid${view==="cases"?" case-split":""}`}>
             <section className="panel list-panel">
               <div className="case-toolbar" aria-label="用例搜索与操作">
                 <label className="search-control"><Search/><input className="field" type="search" aria-label="搜索用例" placeholder="搜索" value={filters.q} onChange={e=>setFilters({...filters,q:e.target.value})}/></label>
@@ -253,7 +253,7 @@ function App(){
                 <button type="button" onClick={()=>setFilterOpen(true)} className="compact-action filter-button" aria-label="筛选" title="筛选"><SlidersHorizontal/><span>筛选</span>{filterCount? <small>{filterCount}</small>:null}</button>
                 {cancelButton || <button type="button" className="primary run-action" disabled={!canRun || busy || (view==="cases"&&!checked.length&&!selected)} aria-busy={action} onClick={()=>start(view==="batch"?undefined:selectedIds)}><Play/>{action?"处理中…":runLabel}</button>}
               </div>
-              <div className="table-scroll" ref={listRef}>
+              <div className="table-scroll" ref={listRef} role={view==="cases"?"region":undefined} aria-label={view==="cases"?"用例列表":undefined} tabIndex={view==="cases"?0:undefined}>
                 <table className="case-table">
                   <thead><tr>{view==="cases"&&<th className="center check-cell"><label className="check-target" title="选择当前列表全部用例"><input type="checkbox" aria-label="选择当前列表全部用例" checked={!!listed.length&&listed.every(c=>checked.includes(c.id))} onChange={e=>setChecked(e.target.checked?[...new Set([...checked,...listed.map(c=>c.id)])]:checked.filter(id=>!listed.some(c=>c.id===id)))}/></label></th>}
                     <th className="case-title-cell">用例</th><th className="case-command">命令</th><th className="num">预期</th><th className="num">实际</th><th className="center">判断</th><th className="num">耗时</th><th className="center">操作</th></tr></thead>
