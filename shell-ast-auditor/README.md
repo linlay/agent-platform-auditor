@@ -18,6 +18,19 @@ Go 1.26 API + React/TypeScript strict 的 Shell 解析诊断与回归应用。�
 
 页面提供 16 个测试集，提供“单用例测试 / 整集测试”两种运行方式。支持搜索与平台/profile/标签/预期/状态/grade/已知差异筛选，单条、选中、筛选集合及全量运行，取消后创建新运行重跑。运行和比较会保存，刷新后可重新打开。执行面、执行点及词、重定向、关系、opaque、诊断、原生 CST/树、完整 JSON 与 UTF-8 源码高亮保留。自定义面板为临时解析，需加入测试集文件才成为可重复测试。
 
+## 跨平台验收
+
+本项目维护 Windows、macOS、Linux 的 Shell AST 验收用例、审阅意见和结果。Platform 按被测源码版本、解析器摘要、操作系统和 Shell 版本引用结果。[测试集](testsets/README.md) · [运行与对比记录](results/README.md)
+
+以下事项仍待完成：
+
+- 取得最初 22 条用户命令原文后补录。先用实际命令审阅 Bash 的执行点、源码位置、关系和 grade（G1a），据此定版诊断报告 schema，再审阅各方言输出（G1b）。
+- 在 Windows 以 PowerShell 5.1、7.4、7.5、7.6 的官方 AST 和无害样例的实际参数核对报告，补充 CMD 命令行观测。在相应环境补齐各 sh 实现、Zsh 与 MSYS 差分。
+- 逐项核对 PowerShell 的 switch、条件访问、后台操作符，PowerShell／CMD 的参数展开、流重定向、命令遮蔽和递归源码映射。覆盖 shopt、alias、setlocal 状态变化以及 CMD 末尾换行对解析的影响。
+- 在原生发行架构检查解析器，记录 Linux 初始化 I/O、压力和长时间模糊测试结果。
+
+工作台只向 CLI 提交文本做解析和预审。原生 Shell 对照使用独立的无害样例采集观测。真实 Platform Run 的审批、启动时延、工具执行及 Container Hub 行为按对应运行环境单独记录。
+
 ## 启动
 
 需要 Go 1.26、Node.js 20+。构建解析器还需要 Python 3（Windows 使用 `python`，macOS/Linux 使用 `python3`）和相邻 `agent-platform` 源码（初始来源 commit `6125321e`）。在本目录执行：
