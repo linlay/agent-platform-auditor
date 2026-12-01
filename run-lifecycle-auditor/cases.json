@@ -1,0 +1,98 @@
+{
+  "name": "run-lifecycle-auditor",
+  "title": "Run 生命周期与续接",
+  "description": "按 Run 对齐准入、实时事件、续接游标和终态。",
+  "port": 5191,
+  "cases": [
+    {
+      "id": "R01",
+      "title": "从中间游标接入",
+      "expected": "返回的公开序号均晚于游标，正文正确并只结束一次。",
+      "package": "server",
+      "test": "TestAuditorRunCursor",
+      "file": "probes/server_test.go",
+      "probe": true
+    },
+    {
+      "id": "R02",
+      "title": "同时对一个 Chat 发出两个 Query",
+      "expected": "第二次申请返回 409，运行中只有原 Run，接收端只执行一次。",
+      "package": "server",
+      "test": "TestAuditorBusyQuery",
+      "file": "probes/server_test.go",
+      "probe": true
+    },
+    {
+      "id": "R03",
+      "title": "WS 释放和重新订阅",
+      "expected": "detach 释放观察者，后台 Run 保持活动。",
+      "package": "server",
+      "test": "TestWebSocketDetachReleasesRunObserverWithoutFinishingRun",
+      "file": "internal/server/server_ws_test.go",
+      "probe": false
+    },
+    {
+      "id": "R04",
+      "title": "终态之后的 steer",
+      "expected": "补充输入返回 unmatched。",
+      "package": "server",
+      "test": "TestLateSteerAfterRunCompleteIsUnmatched",
+      "file": "internal/server/server_steer_test.go",
+      "probe": false
+    },
+    {
+      "id": "R05",
+      "title": "最后一刻的 steer",
+      "expected": "已受理的补充进入同一 Run。",
+      "package": "server",
+      "test": "TestTailSteerQueuedBeforeFinalDoneContinuesSameRun",
+      "file": "internal/server/server_steer_test.go",
+      "probe": false
+    },
+    {
+      "id": "R06",
+      "title": "重启对账",
+      "expected": "未完成 Run 与其工具批次有确定的取消记录。",
+      "package": "server",
+      "test": "TestRestartClosesInterruptedOrdinaryRunAndToolBatch",
+      "file": "internal/server/restart_runs_test.go",
+      "probe": false
+    },
+    {
+      "id": "R07",
+      "title": "游标过期",
+      "expected": "超出留存窗口的事件不能被当作完整回放。",
+      "package": "stream",
+      "test": "TestRunEventBusReplayWindowExceeded",
+      "file": "internal/stream/event_bus_test.go",
+      "probe": false
+    },
+    {
+      "id": "R08",
+      "title": "等待时续跑",
+      "expected": "空 steer 唤醒当前 Run。",
+      "package": "server",
+      "test": "TestLiveWaitBlankSteerContinuesSameRun",
+      "file": "internal/server/wait_recovery_test.go",
+      "probe": false
+    },
+    {
+      "id": "R09",
+      "title": "旁路 detach、attach 与 interrupt",
+      "expected": "旁路控制按原 Run 归属。",
+      "package": "server",
+      "test": "TestSelectionExplainDetachAttachAndInterruptKeepExistingRunSemantics",
+      "file": "internal/server/selection_explain_ws_test.go",
+      "probe": false
+    },
+    {
+      "id": "R10",
+      "title": "重启后重新准入",
+      "expected": "旧等待被取消，新 Query 可以启动。",
+      "package": "server",
+      "test": "TestRestartCancelsEveryAwaitingAndAllowsFreshQuery",
+      "file": "internal/server/restart_runs_test.go",
+      "probe": false
+    }
+  ]
+}

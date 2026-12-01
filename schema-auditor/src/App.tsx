@@ -1,205 +1,153 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { auditRecords } from "./domain/auditor";
-import { parseInput } from "./domain/parsers";
-import { isSchemaRegistryLoaded, loadSchemaRegistry } from "./domain/schemaRegistry";
-import type { AuditResult, DetectedMode, ParsedRecord, Strictness } from "./domain/types";
-import { DetailTabs } from "./components/DetailTabs";
+import { useEffect, useRef, useState } from "react";
 import { InputPanel } from "./components/InputPanel";
-import { IssuesPanel } from "./components/IssuesPanel";
-import { OverviewPanel } from "./components/OverviewPanel";
-import { TimelinePanel } from "./components/TimelinePanel";
+import { ChatReview } from "./components/ChatReview";
 import { TopBar } from "./components/TopBar";
+import { initialFilter, PAGE_SIZE } from "./domain/chatDirectory";
+import type { DirectoryFilter, DirectoryResponse, OpenDirectory } from "./domain/chatDirectory";
+import { trackScrolling } from "./appearance";
 
-const sampleRaw = [
-  JSON.stringify({
-    chatId: "c4fd8bcd-1b6a-40e5-a905-829e4a917fca",
-    runId: "mq4fzhc3",
-    updatedAt: 1780837893831,
-    liveSeq: 1,
-    query: {
-      requestId: "req_mq4fzhc3",
-      chatId: "c4fd8bcd-1b6a-40e5-a905-829e4a917fca",
-      role: "user",
-      message: "Platform Auditor 前端审计器需求",
-      runId: "mq4fzhc3",
-      agentKey: "coder-1780103862382",
-      accessLevel: "default",
-      model: { key: "th-deepseek-v4-pro", reasoningEffort: "HIGH" },
-      planningMode: true
-    },
-    messages: [{ role: "user", content: "Platform Auditor 前端审计器需求" }],
-    system: {
-      cacheKey: "react:main",
-      fingerprint: "sha256:sample",
-      systemMessage: { role: "system", content: "You are helpful" },
-      tools: [],
-      model: { key: "th-deepseek-v4-pro", reasoningEffort: "HIGH" },
-      toolChoice: "auto",
-      requestOptions: {
-        stream: true,
-        stream_options: { include_usage: true },
-        temperature: 0
-      }
-    },
-    _type: "query"
-  }),
-  JSON.stringify({
-    chatId: "c4fd8bcd-1b6a-40e5-a905-829e4a917fca",
-    runId: "mq4fzhc3",
-    updatedAt: 1780837959517,
-    liveSeq: 2,
-    messages: [
-      { role: "assistant", content: [{ type: "text", text: "Let me analyze..." }], ts: 1780837895908, _reasoningId: "r_1", _msgId: "m_1", _liveSeq: 43 },
-      { role: "assistant", content: [{ type: "text", text: "Starting investigation..." }], ts: 1780837896000, _msgId: "m_2", _liveSeq: 64, tool_calls: [{ id: "tc_1", type: "function", function: { name: "file_read", arguments: "{\"file_path\":\"test\"}" } }] }
-    ],
-    usage: { promptTokens: 100, completionTokens: 50, totalTokens: 150, llmChatCompletionCount: 1 },
-    contextWindow: { maxSize: 32000, currentSize: 500, estimatedNextCallSize: 450 },
-    modelKey: "th-deepseek-v4-pro",
-    reasoningEffort: "HIGH",
-    systemRef: { cacheKey: "coder:plan", fingerprint: "sha256:abc123" },
-    _type: "react",
-    seq: 2
-  })
-].join("\n");
+import { closeDirectory, directoryPage, openDirectory } from "./localChats";
 
-const modeLabels: Record<DetectedMode, string> = {
-  jsonl: "JSONL (聊天记录)",
-  sse: "SSE (实时事件流)",
-  ws: "WebSocket Frame 日志",
-  "live-events": "Live Events",
-  unknown: "未识别"
-};
+const dateTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "medium", hour12: false });
 
 export default function App() {
-  const [raw, setRaw] = useState("");
-  const [detectedMode, setDetectedMode] = useState<DetectedMode>("unknown");
-  const [records, setRecords] = useState<ParsedRecord[]>([]);
-  const [auditResult, setAuditResult] = useState<AuditResult | null>(null);
-  const [selectedRecordIndex, setSelectedRecordIndex] = useState<number | null>(null);
-  const [severityFilter, setSeverityFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [strictness, setStrictness] = useState<Strictness>("balanced");
-  const [schemaState, setSchemaState] = useState<"loading" | "ready" | "error">("loading");
-  const [schemaError, setSchemaError] = useState("");
-  const [fileError, setFileError] = useState("");
-  const [selectedMode, setSelectedMode] = useState<DetectedMode | "auto">("auto");
-  const initializedSample = useRef(false);
-
-  const runParseAndAudit = useCallback((nextRaw: string, nextStrictness: Strictness = strictness, nextMode: DetectedMode | "auto" = selectedMode) => {
-    if (!isSchemaRegistryLoaded()) {
-      setSchemaState("error");
-      setSchemaError("schema registry 尚未加载");
-      return;
-    }
-    if (!nextRaw.trim()) return;
-    const parsed = nextMode === "auto" ? parseInput(nextRaw) : parseInput(nextRaw, nextMode);
-    const result = auditRecords(parsed.records, { strictness: nextStrictness, parseIssues: parsed.parseIssues });
-    setDetectedMode(parsed.detectedMode);
-    setRecords(parsed.records);
-    setAuditResult(result);
-    setSelectedRecordIndex(null);
-  }, [strictness, selectedMode]);
-
+  useEffect(trackScrolling, []);
+  const [directory, setDirectory] = useState<OpenDirectory | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState("");
+  const generation = useRef(0);
+  const current = useRef<OpenDirectory | null>(null);
   useEffect(() => {
-    loadSchemaRegistry({ basePath: import.meta.env.BASE_URL })
-      .then(() => {
-        setSchemaState("ready");
-        setSchemaError("");
-        if (!initializedSample.current) {
-          initializedSample.current = true;
-          setRaw(sampleRaw);
-          runParseAndAudit(sampleRaw);
-        }
-      })
-      .catch((error: unknown) => {
-        setSchemaState("error");
-        setSchemaError(error instanceof Error ? error.message : String(error));
-      });
-  }, [runParseAndAudit]);
-
-  const selectedRecord = selectedRecordIndex !== null ? records[selectedRecordIndex] ?? null : null;
-
-  const handleParse = () => {
-    runParseAndAudit(raw);
-  };
-
-  const handleSample = () => {
-    setRaw(sampleRaw);
-    setFileError("");
-    runParseAndAudit(sampleRaw);
-  };
-
-  const handleStrictnessChange = (value: Strictness) => {
-    setStrictness(value);
-    if (records.length > 0) {
-      const reparsed = selectedMode === "auto" ? parseInput(raw) : parseInput(raw, selectedMode);
-      const result = auditRecords(reparsed.records, { strictness: value, parseIssues: reparsed.parseIssues });
-      setRecords(reparsed.records);
-      setAuditResult(result);
-      setDetectedMode(reparsed.detectedMode);
-      setSelectedRecordIndex(null);
+    function release() {
+      generation.current++;
+      if (current.current) closeDirectory(current.current.token);
+      current.current = null;
     }
-  };
+    const leave = (event: PageTransitionEvent) => { if (!event.persisted) release(); };
+    window.addEventListener("pagehide", leave);
+    return () => { window.removeEventListener("pagehide", leave); release(); };
+  }, []);
+  async function open(path: string) {
+    const request = ++generation.current;
+    setOpening(true);
+    setOpenError("");
+    try {
+      const next = await openDirectory(path);
+      if (generation.current !== request) { closeDirectory(next.token); return; }
+      if (current.current) closeDirectory(current.current.token);
+      current.current = next;
+      setDirectory(next);
+    } catch (error) {
+      if (generation.current === request) setOpenError(error instanceof Error ? error.message : "打开失败");
+    } finally {
+      if (generation.current === request) setOpening(false);
+    }
+  }
+  return <>
+    <TopBar />
+    <Workbench key={directory?.token ?? "empty"} directory={directory}
+      input={<InputPanel key={directory?.path} onOpen={open} busy={opening} initialPath={directory?.path ?? ""} />} openError={openError} />
+  </>;
+}
 
-  const handleFileText = (text: string) => {
-    setRaw(text);
-    setFileError("");
-    runParseAndAudit(text);
-  };
+function Workbench({ directory, input, openError }: {
+  directory: OpenDirectory | null; input: React.ReactNode; openError: string;
+}) {
+  const [filter, setFilter] = useState<DirectoryFilter>(initialFilter);
+  const [snapshot, setSnapshot] = useState<{ filter: DirectoryFilter; page: DirectoryResponse } | null>(null);
+  const [error, setError] = useState("");
+  const [pendingQuery, setPendingQuery] = useState("");
+  const count = directory?.count ?? 0;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setFilter(previous => previous.query === pendingQuery ? previous : { ...previous, query: pendingQuery, page: 0 });
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [pendingQuery]);
+  useEffect(() => {
+    if (!directory || !directory.count) return;
+    const controller = new AbortController();
+    let timer: number;
+    async function refresh(dir: OpenDirectory) {
+      try {
+        const page = await directoryPage(dir.token, filter, controller.signal);
+        if (controller.signal.aborted) return;
+        setSnapshot({ filter, page });
+        setError("");
+        if (page.indexed < dir.count || (filter.query.trim() && page.searched < dir.count)) {
+          timer = window.setTimeout(() => void refresh(dir), 250);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "读取目录失败");
+      }
+    }
+    void refresh(directory);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [directory, filter]);
+
+  function changeFilter(change: Partial<DirectoryFilter>) {
+    setFilter(previous => ({ ...previous, ...change }));
+  }
+  const result = snapshot?.page;
+  const view = snapshot?.filter === filter && pendingQuery === filter.query ? result : null;
+  const selectedName = snapshot?.filter.selected === filter.selected ? result?.selectedName : null;
+  const searching = Boolean(filter.query.trim());
+  function navigate(id: number | null, position: number) {
+    if (id !== null) changeFilter({ selected: id, page: Math.floor(position / PAGE_SIZE) });
+  }
 
   return (
-    <>
-      <TopBar
-        detectedModeLabel={schemaState === "loading" ? "加载 schema..." : schemaState === "error" ? "schema 加载失败" : modeLabels[detectedMode] || detectedMode}
-        detectedMode={schemaState === "ready" ? detectedMode : "unknown"}
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
-        strictness={strictness}
-        onStrictnessChange={handleStrictnessChange}
-        disabled={schemaState !== "ready"}
-      />
-
-      <main className="main-layout">
-        <aside className="left-panel">
-          <InputPanel
-            raw={raw}
-            onRawChange={setRaw}
-            onParse={handleParse}
-            onLoadSample={handleSample}
-            onFileText={handleFileText}
-            disabled={schemaState !== "ready"}
-            fileError={fileError}
-            onFileError={setFileError}
-            selectedMode={selectedMode}
-            onModeChange={setSelectedMode}
-          />
-          <OverviewPanel auditResult={auditResult} schemaState={schemaState} schemaError={schemaError} />
-          {auditResult ? (
-            <IssuesPanel
-              issues={auditResult.allIssues}
-              filters={{ severity: severityFilter, searchQuery }}
-              onSeverityFilterChange={setSeverityFilter}
-              onSelectRecord={setSelectedRecordIndex}
-            />
-          ) : null}
-        </aside>
-
-        <section className="middle-panel">
-          <TimelinePanel
-            timeline={auditResult?.timeline ?? []}
-            issues={auditResult?.allIssues ?? []}
-            selectedIndex={selectedRecordIndex}
-            onSelect={setSelectedRecordIndex}
-          />
-        </section>
-
-        <aside className="right-panel">
-          <DetailTabs
-            record={selectedRecord}
-            allIssues={auditResult?.allIssues ?? []}
-          />
-        </aside>
-      </main>
-    </>
+    <main className="main-layout">
+      <aside className="left-panel" aria-label="聊天目录">
+        <div className="directory-controls">
+          <div className="directory-heading">
+            <h2>聊天目录</h2>
+          </div>
+          {input}
+          {openError && <p className="input-error" role="alert">打开失败 · {openError}</p>}
+          <input type="search" aria-label="搜索会话" placeholder="搜索 ID、文件名或正文…" value={pendingQuery}
+            disabled={!count} onChange={event => setPendingQuery(event.target.value)} />
+          <div className="list-tools">
+            <span>{pendingQuery ? `匹配 ${view?.total ?? "…"} / ${count}` : `${count} 个会话`}</span>
+            <select aria-label="聊天时间排序" value={filter.order} disabled={!count}
+              onChange={event => changeFilter({ order: event.target.value as DirectoryFilter["order"], page: 0 })}>
+              <option value="desc">时间 · 从新到旧</option><option value="asc">时间 · 从旧到新</option>
+            </select>
+          </div>
+        </div>
+        {error && <p className="input-error" role="alert">{error}</p>}
+        {!error && count > 0 && (searching ? (result?.searched ?? 0) : (result?.indexed ?? 0)) < count && <p className="index-status" role="status">{searching ? "正在查找正文" : "正在读取会话时间"} · {(searching ? result?.searched : result?.indexed) ?? 0}/{count}</p>}
+        <div className="chat-list" aria-busy={result !== view}>
+          {result?.rows.map(row => <button type="button" key={row.id} className="chat-row" aria-pressed={row.id === filter.selected}
+            onClick={() => changeFilter({ selected: row.id })}>
+            <strong>{row.title || row.name.slice(0, -6)}</strong><code>{row.name}</code>
+            <small>{row.readError ? "读取失败 · " : ""}{row.source}{row.time !== null && ` · ${dateTime.format(row.time)}`}</small>
+          </button>)}
+          {view?.total === 0 && <p className="list-empty">没有匹配的会话</p>}
+        </div>
+        {view && view.pages > 1 && <nav className="pager" aria-label="会话列表分页">
+          <button className="btn" disabled={!view.page} onClick={() => changeFilter({ page: view.page - 1 })}>上一页</button>
+          <span>{view.page + 1} / {view.pages}</span>
+          <button className="btn" disabled={view.page + 1 === view.pages} onClick={() => changeFilter({ page: view.page + 1 })}>下一页</button>
+        </nav>}
+      </aside>
+      <section className="chat-review" aria-label="会话审阅">
+        {filter.selected !== null && directory ? <>
+          <div className="review-heading">
+            <h2 title={selectedName ?? ""}>{selectedName ?? "读取中…"}</h2>
+            <nav aria-label="逐个审阅">
+              {view && <span>{view.position < 0 ? "当前会话不在搜索结果中" : `${view.position + 1} / ${view.total}`}</span>}
+              <button className="btn" disabled={view?.previous == null} onClick={() => view && navigate(view.previous, view.position - 1)}>上一条</button>
+              <button className="btn" disabled={view?.next == null} onClick={() => view && navigate(view.next, view.position + 1)}>下一条</button>
+            </nav>
+          </div>
+          <ChatReview key={filter.selected} token={directory.token} id={filter.selected} />
+        </> : <div className="review-empty">
+          <span className="folder-icon" aria-hidden="true" />
+          <h2>{!directory ? "打开聊天目录" : !count ? "目录中没有聊天文件" : "选择一个会话"}</h2>
+          <p>{!directory ? "在左侧输入 Agent Platform 的 chats 目录路径，由本机服务直接读取。" : !count ? "请选择直接包含 <chatId>.jsonl 文件的 chats 目录。" : "从左侧列表打开聊天，查看审计问题、时间线和原始记录。"}</p>
+        </div>}
+      </section>
+    </main>
   );
 }

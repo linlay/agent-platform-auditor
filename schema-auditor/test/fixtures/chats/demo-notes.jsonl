@@ -1,0 +1,2 @@
+{"_type":"query","chatId":"demo-notes","runId":"run-notes","updatedAt":1780000000000,"liveSeq":1,"query":{"message":"整理本周的观测笔记"}}
+{"_type":"react","chatId":"demo-notes","runId":"run-notes","updatedAt":1780000004500,"liveSeq":2,"messages":[{"role":"assistant","content":[{"type":"text","text":"周三的记录提到了白鹭。"}],"ts":1780000004300}],"usage":{"promptTokens":100,"completionTokens":10,"totalTokens":110,"llmChatCompletionCount":1},"contextWindow":{"maxSize":32000,"currentSize":110,"estimatedNextCallSize":110}}

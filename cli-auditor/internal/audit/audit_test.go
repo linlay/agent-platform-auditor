@@ -188,8 +188,8 @@ func TestDefinitionsRejectFileTraversalAndUnboundSteps(t *testing.T) {
 		t.Fatal("accepted an unknown binding")
 	}
 	sets, err := LoadSuites("../../testsets")
-	if err != nil || len(sets) != 4 {
-		t.Fatal(sets, err)
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, set := range sets {
 		if len(set.Cases) == 0 {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
-  "version": "2026-10-16.compact-record-v3",
+  "version": "2026-12-02.compact-checkpoints",
   "draft": "http://json-schema.org/draft-07/schema#",
   "formats": {
     "jsonl": {
@@ -17,7 +17,10 @@
         "schemas/jsonl/planning.schema.json",
         "schemas/jsonl/system.schema.json",
         "schemas/jsonl/step.schema.json",
-        "schemas/jsonl/compact.schema.json"
+        "schemas/jsonl/compact.schema.json",
+        "schemas/jsonl/compact.checkpoint.schema.json",
+        "schemas/jsonl/compact.run.checkpoint.schema.json",
+        "schemas/jsonl/compact.tool.schema.json"
       ],
       "schemas": {
         "query": "https://zenmind.local/platform-auditor/schemas/jsonl/query.schema.json",
@@ -30,7 +33,10 @@
         "planning": "https://zenmind.local/platform-auditor/schemas/jsonl/planning.schema.json",
         "system": "https://zenmind.local/platform-auditor/schemas/jsonl/system.schema.json",
         "step": "https://zenmind.local/platform-auditor/schemas/jsonl/step.schema.json",
-        "compact": "https://zenmind.local/platform-auditor/schemas/jsonl/compact.schema.json"
+        "compact": "https://zenmind.local/platform-auditor/schemas/jsonl/compact.schema.json",
+        "compact.checkpoint": "https://zenmind.local/platform-auditor/schemas/jsonl/compact.checkpoint.schema.json",
+        "compact.run.checkpoint": "https://zenmind.local/platform-auditor/schemas/jsonl/compact.run.checkpoint.schema.json",
+        "compact.tool": "https://zenmind.local/platform-auditor/schemas/jsonl/compact.tool.schema.json"
       }
     },
     "sse": {

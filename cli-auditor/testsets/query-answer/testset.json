@@ -1,0 +1,7 @@
+{
+  "id": "query-answer",
+  "title": "Query · 单轮问答",
+  "category": "provider",
+  "description": "验证最终回答和同一 Run 的落盘文本。",
+  "environment": "workspace"
+}

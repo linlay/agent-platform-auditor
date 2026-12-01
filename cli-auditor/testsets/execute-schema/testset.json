@@ -1,0 +1,7 @@
+{
+  "id": "execute-schema",
+  "title": "Execute · 结构化结果",
+  "category": "provider",
+  "description": "校验最终交卷状态、Schema 和完整业务结果。",
+  "environment": "workspace"
+}

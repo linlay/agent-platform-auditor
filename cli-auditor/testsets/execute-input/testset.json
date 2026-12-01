@@ -1,0 +1,7 @@
+{
+  "id": "execute-input",
+  "title": "Execute · 输入与交卷",
+  "category": "provider",
+  "description": "校验最终交卷状态、Schema 和完整业务结果。",
+  "environment": "workspace"
+}

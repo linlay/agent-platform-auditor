@@ -19,6 +19,12 @@ beforeEach(() => {
 });
 
 describe("JSONL auditing", () => {
+  test.each(["compact.checkpoint", "compact.run.checkpoint", "compact.tool"])("%s identifies the missing compactId", (type) => {
+    const issues = auditRaw(JSON.stringify({ _type: type, chatId: "chat", runId: "run", updatedAt: 1790000000000, messages: [], compactionUsage: {} }));
+    expect(issues.some(issue => issue.path === "compactId" && issue.severity === "error")).toBe(true);
+    expect(issues.some(issue => issue.code === "INVALID_TYPE")).toBe(false);
+  });
+
   test.each(["balanced", "strict", "exploratory"] as const)("all JSONL types accept optional compaction metadata in %s mode", (strictness) => {
     const raw = fs.readFileSync(path.join(root, "test/fixtures/jsonl/valid-all-types.jsonl"), "utf8");
     const records: JsonObject[] = raw.trim().split(/\r?\n/).map((line) => JSON.parse(line) as JsonObject);
@@ -151,6 +157,11 @@ describe("JSONL auditing", () => {
       query: { message: "hello", role: "ignored", detached: null, model: null, hidden: false, editingMode: null }
     }));
     expect(issues).toEqual([]);
+  });
+
+  test.each(["default", "ask_for_approval", "auto_approve", "full_access"])("Query accepts top-level accessLevel %s", (accessLevel) => {
+    const record = { ...queryRecord("run-access-level", "hello"), accessLevel };
+    expect(auditRaw(JSON.stringify(record))).toEqual([]);
   });
 
   test.each([
@@ -302,6 +313,14 @@ describe("JSONL auditing", () => {
     expect(issues.filter((issue) => issue.severity === "error" || issue.severity === "warning")).toHaveLength(0);
   });
 
+  test("query accepts Gemini request options without stream", () => {
+    const record = queryRecord("run-query-gemini", "hello");
+    const system = record.system as JsonObject;
+    system.model = { key: "gemini-model", protocol: "GEMINI" };
+    system.requestOptions = { generationConfig: { temperature: 0 } };
+    expect(auditRaw(JSON.stringify(record))).toEqual([]);
+  });
+
   test("protocol-dependent request options are optional but remain type checked", () => {
     const record = queryRecord("run-query-options", "hello");
     const system = record.system as JsonObject;
@@ -317,7 +336,7 @@ describe("JSONL auditing", () => {
     }
     system.requestOptions = { temperature: "0", stream_options: { include_usage: "true" } };
     const issues = auditRaw(JSON.stringify(record));
-    expect(issues.some((issue) => issue.code === "MISSING_REQUIRED" && issue.path === "system.requestOptions.stream")).toBe(true);
+    expect(issues.some((issue) => issue.path === "system.requestOptions.stream")).toBe(false);
     expect(issues.some((issue) => issue.code === "TYPE_MISMATCH" && issue.path === "system.requestOptions.temperature")).toBe(true);
     expect(issues.some((issue) => issue.code === "TYPE_MISMATCH" && issue.path === "system.requestOptions.stream_options.include_usage")).toBe(true);
   });
@@ -354,6 +373,7 @@ describe("JSONL auditing", () => {
           },
           toolCallCount: 3,
           totalTokens: 19884,
+          upstreamRequestId: "relay-1",
           estimatedCost: {
             currency: "CNY",
             inputCacheHit: 0,
@@ -711,6 +731,7 @@ describe("JSONL auditing", () => {
           completionTokens: 1.5,
           totalTokens: "2",
           llmChatCompletionCount: -1,
+          upstreamRequestId: 123,
           estimatedCost: {
             currency: "CNY",
             inputCacheHit: -0.01,
@@ -778,6 +799,7 @@ describe("JSONL auditing", () => {
     expect(issues.some((issue) => issue.code === "TYPE_MISMATCH" && issue.path === "usage.completionTokens")).toBe(true);
     expect(issues.some((issue) => issue.code === "TYPE_MISMATCH" && issue.path === "usage.totalTokens")).toBe(true);
     expect(issues.some((issue) => issue.code === "VALUE_OUT_OF_RANGE" && issue.path === "usage.llmChatCompletionCount")).toBe(true);
+    expect(issues.some((issue) => issue.code === "TYPE_MISMATCH" && issue.path === "usage.upstreamRequestId")).toBe(true);
     expect(issues.some((issue) => issue.code === "VALUE_OUT_OF_RANGE" && issue.path === "usage.estimatedCost.inputCacheHit")).toBe(true);
     expect(issues.some((issue) => issue.code === "TYPE_MISMATCH" && issue.path === "usage.estimatedCost.inputCacheMiss")).toBe(true);
     expect(issues.some((issue) => issue.code === "VALUE_OUT_OF_RANGE" && issue.path === "usage.timing.firstTokenLatencyMs")).toBe(true);

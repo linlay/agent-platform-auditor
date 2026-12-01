@@ -1,0 +1,98 @@
+{
+  "name": "connector-execution-auditor",
+  "title": "连接器执行审计",
+  "description": "对照外部实际调用次数、幂等收据和客户端看到的结果。",
+  "port": 5195,
+  "cases": [
+    {
+      "id": "E01",
+      "title": "外部已执行、响应丢失",
+      "expected": "受控 MCP 对端记录真实调用，重试未知结果只返回原收据或明确未知，外部计数保持一次。",
+      "package": "connectorops",
+      "test": "TestAuditorLostConnectorResponse",
+      "file": "probes/connectorops_test.go",
+      "probe": true
+    },
+    {
+      "id": "E02",
+      "title": "服务重建、重放与参数冲突",
+      "expected": "重建 Service 后同 key 复用结果，不同参数冲突，未完成 claim 保持未知。",
+      "package": "connectorops",
+      "test": "TestWriteReceiptsSurviveServiceRestartAndUnknownOutcome",
+      "file": "internal/connectorops/direct_test.go",
+      "probe": false
+    },
+    {
+      "id": "E03",
+      "title": "CLI stdin 与收据指纹",
+      "expected": "stdin 变更冲突，审计身份保留。",
+      "package": "connectorops",
+      "test": "TestWriteReceiptBindsStdinAndKeepsAudit",
+      "file": "internal/connectorops/receipts_stdin_test.go",
+      "probe": false
+    },
+    {
+      "id": "E04",
+      "title": "真实 CLI 子进程",
+      "expected": "argv 边界正确，环境只含该入口获准的凭据。",
+      "package": "connectorops",
+      "test": "TestCLIUsesSingleJSONArgumentWithoutShellOrAmbientCredentials",
+      "file": "internal/connectorops/service_test.go",
+      "probe": false
+    },
+    {
+      "id": "E05",
+      "title": "冻结授权与撤销",
+      "expected": "只可执行获准的操作，撤销后不可新调用。",
+      "package": "connectorops",
+      "test": "TestGrantOwnerRevocationAndFrozenOperations",
+      "file": "internal/connectorops/grants_test.go",
+      "probe": false
+    },
+    {
+      "id": "E06",
+      "title": "短期授权",
+      "expected": "过期与 adapter 不匹配得到各自拒绝。",
+      "package": "connectorops",
+      "test": "TestGrantExpiryAndAdapterBoundaries",
+      "file": "internal/connectorops/grants_test.go",
+      "probe": false
+    },
+    {
+      "id": "E07",
+      "title": "调用中断开授权",
+      "expected": "在途工作收尾，后续调用按新状态处理。",
+      "package": "connectorops",
+      "test": "TestDisconnectLetsDispatchedConnectorCallFinish",
+      "file": "internal/connectorops/configuration_test.go",
+      "probe": false
+    },
+    {
+      "id": "E08",
+      "title": "MCP 对端实测",
+      "expected": "核对实际并发调用数、授权变化及调用结果。",
+      "package": "connectorops",
+      "test": "TestInvokeMCPReusesExistingConnectorCredentials",
+      "file": "internal/connectorops/service_test.go",
+      "probe": false
+    },
+    {
+      "id": "E09",
+      "title": "CLI 与 MCP 输入",
+      "expected": "混合两套适配器的请求在执行前拒绝。",
+      "package": "connectorops",
+      "test": "TestRequestAdaptersCannotBeMixed",
+      "file": "internal/connectorops/catalog_test.go",
+      "probe": false
+    },
+    {
+      "id": "E10",
+      "title": "活动版本的租约",
+      "expected": "版本租约和完整性核验在回收期间仍然生效。",
+      "package": "connector",
+      "test": "TestSharedVersionLeaseCollectionAndTamper",
+      "file": "internal/connector/shared_test.go",
+      "probe": false
+    }
+  ]
+}

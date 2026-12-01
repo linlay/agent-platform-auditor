@@ -33,10 +33,9 @@ export function loadSchemaRegistry(options: { basePath?: string } = {}): Promise
 
   const basePath = options.basePath ?? "";
   loadPromise = fetchJson<Manifest>(`${basePath}schemas/manifest.json`).then(async (nextManifest) => {
-    const schemaPaths = uniqueStrings(
-      Object.values(nextManifest.formats ?? {})
-        .flatMap((format) => format?.schemaPaths ?? [])
-    );
+    const jsonl = nextManifest.formats?.jsonl;
+    if (!jsonl?.schemaPaths?.length || !jsonl.schemas) throw new Error("注册表缺少 JSONL schema");
+    const schemaPaths = uniqueStrings(jsonl.schemaPaths);
     const schemaList = await Promise.all(schemaPaths.map((schemaPath) => fetchJson<JsonObject>(`${basePath}${schemaPath}`)));
     const rules: Record<string, JsonValue> = {};
     await Promise.all(
@@ -44,7 +43,7 @@ export function loadSchemaRegistry(options: { basePath?: string } = {}): Promise
         if (rulePath) rules[format] = await fetchJson<JsonObject>(`${basePath}${rulePath}`);
       })
     );
-    hydrateSchemaRegistry(nextManifest, schemaList, rules);
+    hydrateSchemaRegistry({ ...nextManifest, formats: { jsonl } }, schemaList, rules);
   });
 
   return loadPromise;

@@ -1,0 +1,152 @@
+{
+  "name": "access-hitl-auditor",
+  "title": "权限与人工交互",
+  "description": "以实际文件副作用、有效档位、awaiting 和 submit 为证据。",
+  "port": 5193,
+  "cases": [
+    {
+      "id": "H01",
+      "title": "同一路径连续写入",
+      "expected": "第一次待批，单次批准只写入一次，第二次写入仍待批，文件保留首次批准的内容。",
+      "package": "tools",
+      "test": "TestAuditorSingleApprovalEffect",
+      "file": "probes/tools_test.go",
+      "probe": true
+    },
+    {
+      "id": "H02",
+      "title": "只读优先",
+      "expected": "精确与规则批准都不能放宽受保护目录。",
+      "package": "tools",
+      "test": "TestInvokeWriteBlocksSessionReadonlyRootEvenWithAccessApprovals",
+      "file": "internal/tools/tool_file_test.go",
+      "probe": false
+    },
+    {
+      "id": "H03",
+      "title": "Agent 默认档位",
+      "expected": "请求与有效权限分别保存。",
+      "package": "server",
+      "test": "TestAgentDefaultAccessAdmissionPreservesRawInput",
+      "file": "internal/server/agent_access_test.go",
+      "probe": false
+    },
+    {
+      "id": "H04",
+      "title": "Automation 初始权限",
+      "expected": "目标准入限制继续生效。",
+      "package": "server",
+      "test": "TestAutomationAccessLevelRespectsTargetAdmission",
+      "file": "internal/server/automation_access_level_test.go",
+      "probe": false
+    },
+    {
+      "id": "H05",
+      "title": "邮件冻结权限",
+      "expected": "来信使用受理时的有效授权。",
+      "package": "mailbox",
+      "test": "TestGeneratedMailFreezesAccessAndNotifyPersistsBeforeCopy",
+      "file": "internal/mailbox/lifecycle_test.go",
+      "probe": false
+    },
+    {
+      "id": "H06",
+      "title": "代批时权限变更",
+      "expected": "使用当前档位重新评估。",
+      "package": "llm",
+      "test": "TestDelegatedToolApprovalReevaluatesLiveLevel",
+      "file": "internal/llm/mail_test.go",
+      "probe": false
+    },
+    {
+      "id": "H07",
+      "title": "保留人工责任",
+      "expected": "要求人工确认的操作不被委派批准。",
+      "package": "llm",
+      "test": "TestDelegatedApprovalRejectsMandatoryHumanReview",
+      "file": "internal/llm/mail_test.go",
+      "probe": false
+    },
+    {
+      "id": "H08",
+      "title": "表单提交与并行等待",
+      "expected": "有效回答只唤醒对应表单。",
+      "package": "server",
+      "test": "TestAskUserFormSubmitProtocolAndSiblingWait",
+      "file": "internal/server/ask_user_form_test.go",
+      "probe": false
+    },
+    {
+      "id": "H09",
+      "title": "失效等待",
+      "expected": "过期等待在重启后保持关闭。",
+      "package": "server",
+      "test": "TestRestartCancelsExpiredAwaiting",
+      "file": "internal/server/deferred_submit_test.go",
+      "probe": false
+    },
+    {
+      "id": "H10",
+      "title": "无效提交",
+      "expected": "错误输入保留原始等待。",
+      "package": "llm",
+      "test": "TestFormInvalidSubmitAnswerKeepsFormMode",
+      "file": "internal/llm/interaction_submit_test.go",
+      "probe": false
+    },
+    {
+      "id": "H11",
+      "title": "人工批准与 Chat 回放",
+      "expected": "通过真实交互恢复同一工具调用，回看批准摘要。",
+      "package": "server",
+      "test": "TestBashHITLApproveFlowReplaysApprovalSummaryInChatRawMessages",
+      "file": "internal/server/server_hitl_test.go",
+      "probe": false
+    },
+    {
+      "id": "H12",
+      "title": "审批超时",
+      "expected": "同批工具只结算一次，保留可继续的状态。",
+      "package": "server",
+      "test": "TestLiveApprovalTimeoutKeepsSingleBatchResultsAndValidContinuation",
+      "file": "internal/server/awaiting_resolution_test.go",
+      "probe": false
+    },
+    {
+      "id": "H13",
+      "title": "审批中断",
+      "expected": "等待批准的每个工具都有唯一的取消结果。",
+      "package": "llm",
+      "test": "TestRunStreamInterruptClosesEveryWaitingApprovalBatchCallOnce",
+      "file": "internal/llm/run_stream_interrupt_test.go",
+      "probe": false
+    },
+    {
+      "id": "H14",
+      "title": "临时根映射",
+      "expected": "容器临时路径对应本次冻结的宿主根。",
+      "package": "accesspolicy",
+      "test": "TestSandboxTmpPathMapsToFrozenHostTempRoot",
+      "file": "internal/accesspolicy/accesspolicy_test.go",
+      "probe": false
+    },
+    {
+      "id": "H15",
+      "title": "子执行权限来源",
+      "expected": "来信的 default 不能提高已冻结权限。",
+      "package": "runtime/query",
+      "test": "TestLetterDefaultSelectorCannotUseHigherAgentDefault",
+      "file": "internal/runtime/query/primary_chat_role_test.go",
+      "probe": false
+    },
+    {
+      "id": "H16",
+      "title": "管理目录、运行目录和私有状态",
+      "expected": "检查普通文件操作对各类平台目录的读写判定。",
+      "package": "accesspolicy",
+      "test": "TestPlatformSourceWritesFollowOrdinaryPolicy",
+      "file": "internal/accesspolicy/control_readonly_test.go",
+      "probe": false
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "id": "workspace",
-  "title": "独立 CLI 工作区",
-  "description": "核对本地目录、模型切换、续聊与交卷。",
+  "title": "参数与资源目录",
+  "category": "ordinary",
+  "description": "版本、帮助、参数校验及本地资源查询。",
   "environment": "workspace"
 }

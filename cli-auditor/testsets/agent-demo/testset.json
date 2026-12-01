@@ -1,0 +1,7 @@
+{
+  "id": "agent-demo",
+  "title": "本地演示回归",
+  "category": "agent",
+  "description": "使用工作区演示 Provider 核对模型切换、续聊及交卷。",
+  "environment": "workspace"
+}

@@ -1,5 +1,5 @@
 import { Workflow, workflowActions } from './workflows.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { PlatformClient } from '../platform/client.js';
 import { assistantText, assertCompleted } from '../platform/sse.js';
@@ -38,7 +38,7 @@ export class Runner {
       throw error;
     }
   }
-  private async agent(): Promise<string> {
+  async agent(): Promise<string> {
     if (this.target) return this.target;
     const agents = await this.discover();
     const selected = this.config.agentKey
@@ -268,6 +268,15 @@ export class Runner {
       check(detail.chatId === base.chatId && detail.agentKey === await this.agent(), 'Chat owner mismatch');
       check(str(detail.lastRunContent).includes(base.marker), 'History lost marker');
       check(arr(detail.events).some(v => obj(v).type === 'run.complete' && obj(v).runId === base.runId), 'Missing replay terminal');
+      const physical = persistedQuery(await this.jsonl(base.chatId), base.runId);
+      const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+      const replayEvents = arr(detail.events).map(obj);
+      const coldText = assistantText(replayEvents.filter(event => event.runId === base.runId));
+      const project = (event: Obj) => ({ type: event.type, runId: event.runId, seq: event.seq });
+      this.client.evidence.push({ kind: 'audit-replay-v1', chatId: base.chatId, runId: base.runId,
+        live: base.events.map(project), replay: replayEvents.map(project),
+        physicalChatId: physical.chatId, physicalRunId: physical.runId, lastRunId: detail.lastRunId,
+        liveTextSHA256: hash(base.text), replayTextSHA256: hash(coldText), summaryTextSHA256: hash(str(detail.lastRunContent)), active: Boolean(detail.activeRun) });
       check(!detail.activeRun && typeof detail.canContinue === 'boolean', 'Completed Chat still active or lacks continuation state'); return;
     }
     if (c.action === 'raw-query') {
@@ -295,6 +304,10 @@ export class Runner {
       const again = obj(await this.client.json('/api/send', 'POST', mail.body));
       check(again.mailId === mail.receipt.mailId, 'Retry created a different mail');
       await delay(500); const after = await this.detail(mail.chatId);
+      this.client.evidence.push({ kind: 'audit-mail-retry-v1', chatId: mail.chatId, runId: mail.runId, requestId: mail.requestId,
+        originalMailId: mail.receipt.mailId, replayMailId: again.mailId, beforeRunId: before.lastRunId,
+        afterRunId: after.lastRunId, beforeCount: arr(before.runs).length, afterCount: arr(after.runs).length, active: Boolean(after.activeRun),
+        matchingTerminalTypes: arr(after.events).map(obj).filter(e => e.runId === mail.runId && ['run.complete','run.cancel','run.error'].includes(String(e.type))).map(e => e.type) });
       check(after.lastRunId === mail.runId && arr(after.runs).length === arr(before.runs).length && !after.activeRun, 'Retry launched duplicate Run'); return;
     }
     if (c.action === 'send-conflict') {

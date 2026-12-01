@@ -12,7 +12,8 @@
     "test:integration": "node scripts/local-cli-accept.mjs",
     "test:browser": "node scripts/browser.mjs",
     "test:workspace": "node scripts/workspace-accept.mjs",
-    "build:cli": "node scripts/build-local-cli.mjs"
+    "build:cli": "node scripts/build-local-cli.mjs",
+    "test:provider": "go test -tags integration ./cmd/server -run TestProviderSuites -count=1 -v"
   },
   "dependencies": {
     "lucide-react": "0.468.0",

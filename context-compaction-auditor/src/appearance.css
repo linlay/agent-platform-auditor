@@ -1,0 +1,193 @@
+:root {
+  color-scheme: light;
+  --appearance-page: #f3f5f6;
+  --appearance-surface: #fff;
+  --appearance-subtle: #edf0f2;
+  --appearance-chrome: #f9fafb;
+  --appearance-border: #d1d6dc;
+  --appearance-line: #a6afb8;
+  --appearance-ink: #22272d;
+  --appearance-muted: #525d68;
+  --appearance-accent: #3f4853;
+  --appearance-accent-hover: #323942;
+  --appearance-selected: #e1e6eb;
+  --appearance-marker: #b23b30;
+  --appearance-on-accent: #fff;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --appearance-page: #16181b;
+  --appearance-surface: #1d2024;
+  --appearance-subtle: #262b30;
+  --appearance-chrome: #202428;
+  --appearance-border: #373f49;
+  --appearance-line: #5d6877;
+  --appearance-ink: #e7ebef;
+  --appearance-muted: #aeb9c5;
+  --appearance-accent: #c0cbd6;
+  --appearance-accent-hover: #dbe3ec;
+  --appearance-selected: #343e49;
+  --appearance-marker: #f17e6c;
+  --appearance-on-accent: #131921;
+}
+
+:root[data-background="glass"] {
+  --appearance-page: #edf2f5;
+  --appearance-surface: #fbfdfe;
+  --appearance-subtle: #edf4f8;
+  --appearance-chrome: rgb(251 253 254 / 82%);
+  --appearance-border: #ccd9e2;
+  --appearance-line: #94a9b8;
+  --appearance-ink: #23313c;
+  --appearance-muted: #4b6275;
+  --appearance-accent: #075cb0;
+  --appearance-accent-hover: #074682;
+  --appearance-selected: #dfedfb;
+  --appearance-marker: var(--appearance-accent);
+  --appearance-on-accent: #fff;
+}
+
+:root[data-background="glass"][data-theme="dark"] {
+  --appearance-page: #161e25;
+  --appearance-surface: #212a33;
+  --appearance-subtle: #293642;
+  --appearance-chrome: rgb(28 37 46 / 84%);
+  --appearance-border: #404f5d;
+  --appearance-line: #677f93;
+  --appearance-ink: #e4edf3;
+  --appearance-muted: #adbecd;
+  --appearance-accent: #91caff;
+  --appearance-accent-hover: #bbdfff;
+  --appearance-selected: #294762;
+  --appearance-on-accent: #131e2a;
+}
+
+:root[data-background="paper"] {
+  --appearance-page: #f3ede1;
+  --appearance-surface: #fcf8f1;
+  --appearance-subtle: #eee6d7;
+  --appearance-chrome: #f2e8d8;
+  --appearance-border: #d9ccbb;
+  --appearance-line: #ac9c87;
+  --appearance-ink: #342b25;
+  --appearance-muted: #625547;
+  --appearance-accent: #694c36;
+  --appearance-accent-hover: #553928;
+  --appearance-selected: #ebdbc6;
+  --appearance-marker: var(--appearance-accent);
+  --appearance-grain: rgb(102 74 48 / 14%);
+}
+
+:root[data-background="paper"][data-theme="dark"] {
+  --appearance-page: #24201c;
+  --appearance-surface: #2e2822;
+  --appearance-subtle: #3a3129;
+  --appearance-chrome: #322921;
+  --appearance-border: #504438;
+  --appearance-line: #77614f;
+  --appearance-ink: #f4e9da;
+  --appearance-muted: #c8b6a3;
+  --appearance-accent: #ecbd95;
+  --appearance-accent-hover: #ffd8b6;
+  --appearance-selected: #4c392c;
+  --appearance-grain: rgb(243 219 189 / 13%);
+}
+
+:root[data-background="blueprint"] {
+  --appearance-page: #e5eefb;
+  --appearance-surface: #f6faff;
+  --appearance-subtle: #eaf2fd;
+  --appearance-chrome: #e5effe;
+  --appearance-border: #c7d6ed;
+  --appearance-line: #8ba7cb;
+  --appearance-ink: #1c3657;
+  --appearance-muted: #436083;
+  --appearance-accent: #2b568a;
+  --appearance-accent-hover: #24446c;
+  --appearance-selected: #d9e8fb;
+  --appearance-marker: var(--appearance-accent);
+  --appearance-grid: rgb(57 111 164 / 20%);
+}
+
+:root[data-background="blueprint"][data-theme="dark"] {
+  --appearance-page: #141e35;
+  --appearance-surface: #202f49;
+  --appearance-subtle: #283957;
+  --appearance-chrome: #1d2c48;
+  --appearance-border: #3a5073;
+  --appearance-line: #5879a4;
+  --appearance-ink: #e4efff;
+  --appearance-muted: #afc7e5;
+  --appearance-accent: #a8d1ff;
+  --appearance-accent-hover: #d0e6ff;
+  --appearance-selected: #314b73;
+  --appearance-grid: rgb(151 196 252 / 23%);
+}
+
+:root[data-background="paper"] {
+  --appearance-paper:
+    radial-gradient(ellipse 1px .6px at 8px 9px, var(--appearance-grain) 60%, transparent),
+    radial-gradient(ellipse .7px .6px at 2px 3px, var(--appearance-grain) 60%, transparent),
+    radial-gradient(ellipse 1.7px .45px at 5px 12px, var(--appearance-grain) 55%, transparent);
+}
+
+:root[data-background="paper"] body {
+  background-image: var(--appearance-paper);
+  background-size: 17px 19px, 11px 13px, 23px 29px;
+  background-attachment: fixed;
+}
+
+:root[data-background="blueprint"] body {
+  background-image:
+    repeating-linear-gradient(0deg, var(--appearance-grid) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(0deg, var(--appearance-grid) 0 1px, transparent 1px 16px),
+    linear-gradient(90deg, var(--appearance-grid) 1px, transparent 1px calc(100% - 1px), var(--appearance-grid) 0);
+  background-size: 12px 100%, 12px 100%, calc(100% - 12px) 100%;
+  background-position: left, right, center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.appearance-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.appearance-controls select,
+.appearance-controls button {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--appearance-border);
+  border-radius: 6px;
+  background: var(--appearance-surface);
+  color: var(--appearance-ink);
+  font: inherit;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.appearance-controls select { height: 32px; }
+.appearance-controls button { height: 28px; }
+.appearance-controls button:hover { background: var(--appearance-selected); }
+
+.appearance-controls :focus-visible {
+  outline: 2px solid var(--appearance-accent);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 4px; background: transparent; }
+.is-scrolling::-webkit-scrollbar-thumb { background: var(--appearance-muted); }
+
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .is-scrolling { scrollbar-color: var(--appearance-muted) transparent; }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .appearance-controls select, .appearance-controls button { min-height: 44px; min-width: 44px; }
+}

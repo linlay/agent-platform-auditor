@@ -24,6 +24,7 @@ export function Inspector({item,result,loading,onBack,onRun,canRun,busy,target,c
   const index=Math.min(step,item.steps.length-1)
   const observation=result?.steps[index]
   const def=item.steps[index]
+  const checks=observation?.checks ?? def.checks ?? []
   const firstFailure=observation?.checks.find(c=>c.status!=="pass")
   const actual=observation?.process.exit
   const wanted=def.checks?.find(c=>c.path==="process.exit")?.value
@@ -64,15 +65,25 @@ export function Inspector({item,result,loading,onBack,onRun,canRun,busy,target,c
       role={splitScroll?"region":undefined} aria-label={splitScroll?"详情内容":undefined} tabIndex={splitScroll?0:undefined}>
       {loading && <p role="status" className="muted">正在读取证据…</p>}
       {tab===0 && <div className="assertions">
-        {observation ? (observation.checks.length ? observation.checks.map((c,i)=><div className={`assertion ${c.status}`} key={i}>
-          <span className="check-icon" aria-hidden="true">{c.status==="pass"?<Check/>:c.status==="fail"?<X/>:<CircleHelp/>}</span>
-          <div><div className="split"><strong>{c.label}</strong><span className="assert-status">{labels[c.status]}</span></div>
-            <code title={c.path}>{c.path}</code>
-            <div className="assert-values"><span>预期 {labels[c.op==="schema"?"schema_check":c.op]} <code>{pretty(c.value)}</code></span><span>实际 <code>{pretty(c.actual)}</code></span></div>
+        {checks.map((c,i)=>{
+          const judgment=observation?.checks[i]
+          const status=judgment?.status
+          return <div className={`assertion ${status??"expected"}`} key={i}>
+            <span className="check-icon" aria-hidden="true">{status==="pass"?<Check/>:status==="fail"?<X/>:<CircleHelp/>}</span>
+            <div>
+              <div className="split"><strong>{c.label}</strong>{status && <span className="assert-status">{labels[status]}</span>}</div>
+              <code title={c.path}>{c.path}</code>
+              <dl className="assert-values">
+                <div><dt>预期 · {labels[c.op==="schema"?"schema_check":c.op]}</dt><dd><code>{pretty(c.value)}</code></dd></div>
+                {judgment && <div><dt>实际</dt><dd><code>{pretty(judgment.actual)}</code></dd></div>}
+              </dl>
+            </div>
           </div>
-        </div>) : <Empty>本次自由测试没有设置预期。</Empty>) : (def.checks?.length ? def.checks.map((c,i)=><div className="assertion expected" key={i}><span className="check-icon"><CircleHelp/></span><div><strong>{c.label}</strong><code>{c.path}</code><div className="assert-values"><span>预期 {labels[c.op==="schema"?"schema_check":c.op]} <code>{pretty(c.value)}</code></span></div></div></div>) : <Empty>运行后可查看进程证据。</Empty>)}
+        })}
+        {!checks.length && <Empty>{observation?"本次自由测试没有设置预期。":"运行后可查看进程证据。"}</Empty>}
       </div>}
       {tab===1 && <div className="evidence-grid">
+        {target?.providerModel && <p>模型 {target.providerModel} · <code>{target.endpoint}</code></p>}
         <Evidence label="argv" value={observation?.process.argv ?? def.argv}/>
         <Evidence label="stdin" value={observation?.process.stdin ?? def.stdin ?? ""}/>
         <div className="split process-context"><span className="muted">CLI 工作目录 · {observation?.process.cwd ?? "临时用例目录"}</span><span className="muted">目标 Agent · {agentFromArgv(observation?.process.argv??def.argv,target?.agent)}</span>{target?.runtimeDir && <span className="muted">目标 Runtime · <code>{target.runtimeDir}</code></span>}</div>

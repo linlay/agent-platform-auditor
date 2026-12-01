@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://zenmind.local/platform-auditor/schemas/jsonl/compact.tool.schema.json",
+  "type": "object",
+  "required": [
+    "_type",
+    "chatId",
+    "compactId",
+    "updatedAt"
+  ],
+  "properties": {
+    "_type": {
+      "const": "compact.tool"
+    },
+    "_compact": {
+      "$ref": "https://zenmind.local/platform-auditor/schemas/common/common.schema.json#/definitions/compactMarker"
+    },
+    "chatId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compactId": {
+      "$ref": "https://zenmind.local/platform-auditor/schemas/common/common.schema.json#/definitions/compactId"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 1000000000000,
+      "maximum": 9007199254740991
+    },
+    "previousCompactId": {
+      "type": "string"
+    },
+    "trigger": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "coveredThroughLine": {
+      "type": "integer"
+    },
+    "estimatedTokens": {
+      "type": "integer"
+    },
+    "currentTokens": {
+      "type": "integer"
+    },
+    "level": {
+      "type": "string"
+    },
+    "toolsCleared": {
+      "type": "integer"
+    },
+    "toolsKept": {
+      "type": "integer"
+    },
+    "reasoningCleared": {
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false
+}

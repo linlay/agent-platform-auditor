@@ -3,17 +3,21 @@ import { consumeSSE } from './sse.js';
 import { obj, EnvironmentError, ProtocolError, TimeoutError, type Config, type Obj, type Evidence } from '../types.js';
 
 export interface Reply { status: number; text: string; headers: Headers; json: unknown }
+export async function readAccessToken(config: Config): Promise<string | undefined> {
+  let token = config.token;
+  if (config.tokenFile) {
+    try { token = (await readFile(config.tokenFile, 'utf8')).trim(); }
+    catch { throw new EnvironmentError('Cannot read PLATFORM_TOKEN_FILE'); }
+  }
+  return token;
+}
 export class PlatformClient {
   evidence: Evidence[] = [];
   constructor(readonly config: Config, private readonly transport: typeof fetch = fetch) {}
   private async headers(authenticated: boolean): Promise<Headers> {
     const headers = new Headers({ 'Content-Type': 'application/json' });
     if (authenticated) {
-      let token = this.config.token;
-      if (this.config.tokenFile) {
-        try { token = (await readFile(this.config.tokenFile, 'utf8')).trim(); }
-        catch { throw new EnvironmentError('Cannot read PLATFORM_TOKEN_FILE'); }
-      }
+      const token = await readAccessToken(this.config);
       if (token) headers.set('Authorization', `Bearer ${token}`);
     }
     return headers;

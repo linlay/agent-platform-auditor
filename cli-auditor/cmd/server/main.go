@@ -24,13 +24,14 @@ import (
 )
 
 type server struct {
-	cli, root string
-	binary    audit.Binary
-	targets   []audit.Target
-	suites    []audit.Suite
-	manager   *audit.Manager
-	cliGate   chan struct{}
-	demoError string
+	cli, root    string
+	binary       audit.Binary
+	targets      []audit.Target
+	suites       []audit.Suite
+	manager      *audit.Manager
+	cliGate      chan struct{}
+	demoError    string
+	redactionKey string
 }
 
 func cliPath(root, source string) string {
@@ -187,11 +188,13 @@ func (s *server) target(id string) (audit.Target, error) {
 func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		write(w, 200, map[string]any{"app": "cli-auditor", "projectRoot": s.root, "pid": os.Getpid(), "binary": s.binary, "targets": s.targets, "defaultTestset": "workspace", "demoModelError": s.demoError})
+		saved, configError := s.savedProviderStatus()
+		write(w, 200, map[string]any{"savedProvider": saved, "savedProviderError": configError, "app": "cli-auditor", "projectRoot": s.root, "pid": os.Getpid(), "binary": s.binary, "targets": s.targets, "defaultTestset": "query-answer", "demoModelError": s.demoError})
 	})
 	mux.HandleFunc("GET /api/workspace/catalog", s.workspaceCatalog)
 	mux.HandleFunc("GET /api/testsets", func(w http.ResponseWriter, r *http.Request) {
 		type summary struct {
+			Category    string `json:"category"`
 			ID          string `json:"id"`
 			Title       string `json:"title"`
 			Description string `json:"description"`
@@ -200,7 +203,7 @@ func (s *server) handler() http.Handler {
 		}
 		items := []summary{}
 		for _, set := range s.suites {
-			items = append(items, summary{set.ID, set.Title, set.Description, set.Environment, len(set.Cases)})
+			items = append(items, summary{set.Category, set.ID, set.Title, set.Description, set.Environment, len(set.Cases)})
 		}
 		write(w, 200, items)
 	})
@@ -333,6 +336,7 @@ func (s *server) startRun(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		TestsetID, TargetID, OperationID string
 		CaseIDs                          []string
+		Provider                         *providerInput
 		ConfirmInstance                  bool
 	}
 	if err := decode(w, r, &input); err != nil {
@@ -366,7 +370,15 @@ func (s *server) startRun(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.start(w, audit.Option{Operation: input.OperationID, SuiteID: set.ID, Title: set.Title, Cases: cases, Binary: s.binary, Target: t})
+	if set.Category == "provider" && input.Provider == nil {
+		problem(w, fmt.Errorf("此智能体测试集需要 Provider 地址、模型和 API key"))
+		return
+	}
+	if set.Category != "provider" && input.Provider != nil {
+		problem(w, fmt.Errorf("当前测试集使用本地工作区"))
+		return
+	}
+	s.startConfigured(w, audit.Option{Operation: input.OperationID, SuiteID: set.ID, Title: set.Title, Cases: cases, Binary: s.binary, Target: t}, input.Provider)
 }
 func (s *server) start(w http.ResponseWriter, o audit.Option) {
 	item, err := s.manager.Start(o)

@@ -1,0 +1,80 @@
+{
+  "name": "chat-storage-auditor",
+  "title": "Chat 存储完整性",
+  "description": "按 chatId 和 runId 对照 SQLite、物理文件与公开历史。",
+  "port": 5194,
+  "cases": [
+    {
+      "id": "D01",
+      "title": "归档及恢复的三方对账",
+      "expected": "SQLite 中的 Run 与 JSONL、公开回放关联，归档迁移后恢复相同记录。",
+      "package": "server",
+      "test": "TestAuditorArchiveRoundTrip",
+      "file": "probes/server_test.go",
+      "probe": true
+    },
+    {
+      "id": "D02",
+      "title": "启动认领 chats.db",
+      "expected": "精确匹配的旧标记在启动时认领。",
+      "package": "chat",
+      "test": "TestFileStoreAtStartupClaimsExactUnmarkedDatabase",
+      "file": "internal/chat/store_test.go",
+      "probe": false
+    },
+    {
+      "id": "D03",
+      "title": "启动认领 archive.db",
+      "expected": "归档身份和结构在启动阶段验证。",
+      "package": "chat",
+      "test": "TestArchiveStoreAtStartupClaimsExactUnmarkedDatabase",
+      "file": "internal/chat/archive_store_test.go",
+      "probe": false
+    },
+    {
+      "id": "D04",
+      "title": "运行期打开",
+      "expected": "运行期验证不会认领未标记的数据库。",
+      "package": "sqlitecontract",
+      "test": "TestUnmarkedSchemaIsNeverClaimedOutsideStartup",
+      "file": "internal/sqlitecontract/contract_test.go",
+      "probe": false
+    },
+    {
+      "id": "D05",
+      "title": "不完整工具历史",
+      "expected": "公开 HTTP 历史返回冲突。",
+      "package": "server",
+      "test": "TestHTTPChatMapsIncompleteHistoryToConflict",
+      "file": "internal/server/handler_chat_history_incomplete_test.go",
+      "probe": false
+    },
+    {
+      "id": "D06",
+      "title": "不完整历史的 WS 投影",
+      "expected": "WS 也报告历史不完整。",
+      "package": "server",
+      "test": "TestWebSocketChatMapsIncompleteHistoryToConflict",
+      "file": "internal/server/handler_chat_history_incomplete_test.go",
+      "probe": false
+    },
+    {
+      "id": "D07",
+      "title": "附件与工具结果",
+      "expected": "归档后的附件和工具内容可读取。",
+      "package": "chat",
+      "test": "TestArchiverMovesChatToArchiveAndPreservesAttachments",
+      "file": "internal/chat/archiver_test.go",
+      "probe": false
+    },
+    {
+      "id": "D08",
+      "title": "部分写入后对账",
+      "expected": "重复重启对账不重复写入终态。",
+      "package": "server",
+      "test": "TestHydrationReconciliationIsIdempotentAcrossEveryWriteStage",
+      "file": "internal/server/deferred_submit_test.go",
+      "probe": false
+    }
+  ]
+}

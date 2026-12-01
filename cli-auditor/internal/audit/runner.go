@@ -125,6 +125,7 @@ func (m *Manager) resultPath(run, c string) string {
 }
 
 type Option struct {
+	Prepare                   func() (Executor, func(), error)
 	Operation, SuiteID, Title string
 	Cases                     []Case
 	Binary                    Binary
@@ -140,7 +141,7 @@ func (m *Manager) Start(o Option) (Run, error) {
 		}
 		left, _ := json.Marshal(old.Cases)
 		right, _ := json.Marshal(o.Cases)
-		if old.SuiteID != o.SuiteID || old.Target.ID != o.Target.ID || string(left) != string(right) {
+		if old.SuiteID != o.SuiteID || old.Target.ID != o.Target.ID || old.Target.Endpoint != o.Target.Endpoint || old.Target.ProviderModel != o.Target.ProviderModel || string(left) != string(right) {
 			return Run{}, ErrConflict
 		}
 		return copyRun(old), nil
@@ -164,13 +165,22 @@ func (m *Manager) Start(o Option) (Run, error) {
 	}
 	r := &Run{Version: SchemaVersion, ID: NewID(), Operation: o.Operation, SuiteID: o.SuiteID, Title: o.Title, Status: "running",
 		Created: time.Now(), Binary: o.Binary, Target: o.Target, Cases: snapshot, Results: map[string]Summary{}}
+	execute := m.execute
+	cleanup := func() {}
+	if o.Prepare != nil {
+		execute, cleanup, err = o.Prepare()
+		if err != nil {
+			return Run{}, err
+		}
+	}
 	if err := m.save(r); err != nil {
+		cleanup()
 		return Run{}, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	m.runs[r.ID], m.active, m.cancel, m.done = r, r.ID, cancel, done
-	go m.run(ctx, cancel, done, r)
+	go m.run(ctx, cancel, done, r, execute, cleanup)
 	return copyRun(r), nil
 }
 
@@ -183,7 +193,7 @@ func copyRun(r *Run) Run {
 	return out
 }
 
-func (m *Manager) run(ctx context.Context, cancel context.CancelFunc, done chan struct{}, r *Run) {
+func (m *Manager) run(ctx context.Context, cancel context.CancelFunc, done chan struct{}, r *Run, execute Executor, cleanup func()) {
 	defer close(done)
 	defer cancel()
 	var runErr error
@@ -191,7 +201,7 @@ func (m *Manager) run(ctx context.Context, cancel context.CancelFunc, done chan 
 		if ctx.Err() != nil {
 			break
 		}
-		result := m.runCase(ctx, r.Binary, r.Target, c)
+		result := m.runCase(ctx, execute, r.Binary, r.Target, c)
 		err := WriteJSON(m.resultPath(r.ID, c.ID), result)
 		if err != nil {
 			runErr = err
@@ -206,6 +216,7 @@ func (m *Manager) run(ctx context.Context, cancel context.CancelFunc, done chan 
 			break
 		}
 	}
+	cleanup()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	switch {
@@ -224,7 +235,7 @@ func (m *Manager) run(ctx context.Context, cancel context.CancelFunc, done chan 
 	m.active, m.cancel = "", nil
 }
 
-func (m *Manager) runCase(ctx context.Context, b Binary, t Target, c Case) Result {
+func (m *Manager) runCase(ctx context.Context, execute Executor, b Binary, t Target, c Case) Result {
 	result := Result{ID: c.ID, Status: "observe", Steps: []Observation{}}
 	start := time.Now()
 	for _, needed := range c.Requires {
@@ -259,7 +270,7 @@ func (m *Manager) runCase(ctx context.Context, b Binary, t Target, c Case) Resul
 			result.Reason = err.Error()
 			break
 		}
-		o := m.execute(ctx, b, t, c, step)
+		o := execute(ctx, b, t, c, step)
 		result.Steps = append(result.Steps, o)
 		BindResult(step, o, bindings)
 		switch {

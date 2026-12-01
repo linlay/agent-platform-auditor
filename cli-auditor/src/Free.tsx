@@ -13,7 +13,7 @@ type Upload={file:File;field:string}
 const initial:Fields={command:"query",resource:"agent",action:"list",agent:"review",chat:"",model:"",format:"json",message:"请回复 CLI_AUDIT_OK。",messageMode:"flag",stdin:"",timeout:"",accessLevel:"",skills:"",references:"",requestId:"",planning:"",editing:"",schema:'{"type":"object","properties":{"marker":{"type":"string"}},"required":["marker"]}',inputMode:"",input:""}
 const opts=(items:string[])=>items.map(v=>({value:v,label:v||"省略"}))
 const errorsFor:Partial<Record<keyof Fields,string>>={agent:"填写 Agent key",message:"填写消息",schema:"输出 Schema 必须是 JSON 对象",input:"输入必须是有效 JSON",stdin:"stdin 必须是有效 JSON",references:"引用必须是 JSON 数组",timeout:"时长示例为 30s"}
-export function Free({target,catalog,busy,enabled,cancel,onRun}:{target:Target;catalog?:WorkspaceCatalog;busy:boolean;enabled:boolean;cancel?:ReactNode;onRun:(body:unknown)=>Promise<void>}){
+export function Free({target,catalog,busy,enabled,cancel,onRun,onProviderRun}:{target:Target;catalog?:WorkspaceCatalog;busy:boolean;enabled:boolean;cancel?:ReactNode;onRun:(body:object)=>Promise<void>;onProviderRun:(body:object)=>void}){
   const [fields,setFields]=useState<Fields>(()=>({...initial,agent:target.agent??""}))
   const [uploads,setUploads]=useState<Upload[]>([])
   const [draft,setDraft]=useState<Case>()
@@ -35,7 +35,7 @@ export function Free({target,catalog,busy,enabled,cancel,onRun}:{target:Target;c
     if(fields.command==="execute" && fields.inputMode==="stdin" && !parse(fields.stdin)) return "stdin"
     if(fields.command==="execute" && ["inline","file"].includes(fields.inputMode) && !parse(fields.input)) return "input"
   }
-  async function prepare(run:boolean){
+  async function prepare(run:boolean,provider=false){
     const field=invalidField()
     if(field){setInvalid(field);setDraftError("");requestAnimationFrame(()=>form.current?.querySelector<HTMLElement>(`[name="${field}"]`)?.focus());return}
     setInvalid(undefined);setDraftError("")
@@ -49,7 +49,8 @@ export function Free({target,catalog,busy,enabled,cancel,onRun}:{target:Target;c
         return {name:u.file.name,field:u.field,data:btoa(binary)}
       }))
       const input={...fields,files,targetId:target.id,operationId:crypto.randomUUID()}
-      if(run) await onRun(input)
+      if(provider) onProviderRun(input)
+      else if(run) await onRun(input)
       else setDraft(await api<Case>("/free",{...input,draft:true}))
     }catch(error){setDraftError(issue(error))}
   }
@@ -103,6 +104,7 @@ export function Free({target,catalog,busy,enabled,cancel,onRun}:{target:Target;c
       </div>
       <div className="full actions">
         <button className="primary processing" type="submit" disabled={blocked} aria-busy={busy}>{busy?"处理中…":"运行命令"}</button>
+        {fields.command!=="catalog" && <button type="button" disabled={blocked} onClick={()=>void prepare(true,true)}>使用自定义 Provider 运行</button>}
         {draft && <button type="button" onClick={()=>download(draft)}><FileDown/> 导出用例草稿</button>}
         {!enabled && <span className="muted">独立 CLI 不可用。</span>}
       </div>

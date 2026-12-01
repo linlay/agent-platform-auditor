@@ -98,8 +98,75 @@ func TestLocalTranscriptIsScopedToTheRun(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "chats", "chat.jsonl"), []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := readLocalRun(root, audit.Identity{ChatID: "chat", RunID: "wanted"}).(map[string]any)
+	result := readLocalRun(root, audit.Identity{ChatID: "chat", RunID: "wanted"}, "").(map[string]any)
 	if result["persisted"] != true || result["assistantText"] != "expected" {
 		t.Fatal(result)
+	}
+}
+
+func TestProviderBoundaries(t *testing.T) {
+	for _, endpoint := range []string{"", "http://external.example/v1/chat/completions", "https://user:pass@example.com/chat", "https://example.com/chat?key=secret"} {
+		p := providerInput{Endpoint: endpoint, Model: "test", APIKey: "synthetic-token"}
+		if _, err := p.validate(); err == nil {
+			t.Fatalf("accepted %q", endpoint)
+		}
+	}
+	s := server{suites: []audit.Suite{{ID: "query-test", Category: "provider", Environment: "workspace"}}, targets: []audit.Target{{ID: workspaceID}}}
+	w := httptest.NewRecorder()
+	s.startRun(w, httptest.NewRequest("POST", "/api/runs", strings.NewReader(`{"testsetId":"query-test","targetId":"workspace"}`)))
+	if w.Code != 400 || !strings.Contains(w.Body.String(), "API key") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
+func TestSavedProviderUsesRegistryKeyAndHidesItFromHTTP(t *testing.T) {
+	root := t.TempDir()
+	registry := filepath.Join(root, "external")
+	put := func(path, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ref, err := json.Marshal(providerReference{RegistryDir: registry, ModelFile: "chat"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(filepath.Join(root, "provider.local.json"), string(ref))
+	put(filepath.Join(registry, "models", "chat.yml"), "provider: example\nprotocol: OPENAI\nmodelId: test-model\n")
+	providerFile := filepath.Join(registry, "providers", "example.yml")
+	s := server{root: root}
+	for _, key := range []string{"synthetic-first", "synthetic-rotated"} {
+		put(providerFile, "key: example\nbaseUrl: https://provider.example\napiKey: "+key+"\nprotocols:\n  OPENAI:\n    endpointPath: /custom/chat/completions\n")
+		p, err := loadSavedProvider(root)
+		if err != nil || p.APIKey != key || p.Endpoint != "https://provider.example/custom/chat/completions" || p.Model != "test-model" {
+			t.Fatal("unexpected registry selection", err)
+		}
+		w := httptest.NewRecorder()
+		s.handler().ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1:5187/api/health", nil))
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "test-model") || strings.Contains(w.Body.String(), key) {
+			t.Fatal("health metadata is incorrect")
+		}
+	}
+	direct := providerReference{RegistryDir: registry, ProviderFile: "example", ModelID: "direct-model", EndpointPath: "/compatible-mode/v1/chat/completions"}
+	data, _ := json.Marshal(direct)
+	put(filepath.Join(root, "provider.local.json"), string(data))
+	saved, err := loadSavedProvider(root)
+	if err != nil || saved.Model != "direct-model" || saved.Endpoint != "https://provider.example/compatible-mode/v1/chat/completions" || saved.APIKey != "synthetic-rotated" {
+		t.Fatal("direct model mapping failed", err)
+	}
+	direct.EndpointPath = "//unrelated.example/chat"
+	data, _ = json.Marshal(direct)
+	put(filepath.Join(root, "provider.local.json"), string(data))
+	if _, err = loadSavedProvider(root); err == nil {
+		t.Fatal("accepted a host override")
+	}
+	w := httptest.NewRecorder()
+	s.startConfigured(w, audit.Option{}, &providerInput{Saved: true, Endpoint: "https://alternate.example/chat"})
+	if w.Code != 400 {
+		t.Fatalf("endpoint override accepted: %d", w.Code)
 	}
 }

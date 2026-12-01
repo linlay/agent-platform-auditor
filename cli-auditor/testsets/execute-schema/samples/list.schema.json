@@ -1,0 +1,1 @@
+{"type":"object","required":["even"],"additionalProperties":false,"properties":{"even":{"type":"array","items":{"type":"integer"}}}}

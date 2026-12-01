@@ -1,6 +1,7 @@
 import { EnvironmentError, type Config } from './types.js';
+export const localPlatform = 'http://127.0.0.1:11949';
 export function loadConfig(env: NodeJS.ProcessEnv, keepChats = false): Config {
-  const url = new URL(env.PLATFORM_URL ?? 'http://127.0.0.1:11949');
+  const url = new URL(env.PLATFORM_URL ?? localPlatform);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') throw new EnvironmentError('PLATFORM_URL must be an HTTP(S) origin without credentials, path, query or fragment');
   const timeoutMs = Number(env.PLATFORM_TIMEOUT_MS ?? 120000);
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 600000) throw new EnvironmentError('PLATFORM_TIMEOUT_MS must be an integer from 1000 to 600000');

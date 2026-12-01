@@ -1,0 +1,1 @@
+{"type":"object","required":["invoiceId"],"additionalProperties":false,"properties":{"invoiceId":{"type":"string"}}}

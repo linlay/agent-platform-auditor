@@ -22,7 +22,7 @@ const navigation=name=>page.getByRole("navigation").getByRole("button",{name,exa
 async function assertSingleHeading(title){
   await pageHeading().getByRole("heading",{name:title,exact:true}).waitFor()
   const metrics=await pageHeading().evaluate(el=>({height:el.offsetHeight,width:el.clientWidth,scrollWidth:el.scrollWidth}))
-  assert.ok(metrics.height<=54,JSON.stringify(metrics))
+  assert.ok(metrics.height<=(page.viewportSize().width<=760?158:54),JSON.stringify(metrics))
   assert.equal(metrics.width,metrics.scrollWidth)
 }
 async function assertRunPlacement(button){
@@ -37,7 +37,7 @@ try{
   const health=await call("/health")
   assert.equal(health.targets[0].mode,"local")
   assert.equal(health.targets[0].endpoint,undefined)
-  const response=await page.goto(address)
+  const response=await page.goto(address+"?set=workspace")
   assert.equal(response.status(),200)
   await page.getByRole("heading",{name:"读取本地 Agent 目录",exact:true}).waitFor()
   const header=page.locator(".topbar")
@@ -97,7 +97,7 @@ try{
   const detailContent=page.getByRole("region",{name:"详情内容"})
   const [listPanel,detailPanel]=await Promise.all([page.locator(".case-split .list-panel").boundingBox(),inspector().boundingBox()])
   assert.ok(Math.abs(listPanel.height-detailPanel.height)<1)
-  assert.ok(Math.abs(listPanel.y+listPanel.height-548)<1)
+  assert.ok(Math.abs(listPanel.y+listPanel.height-552)<1)
   assert.ok(await caseList.evaluate(el=>el.scrollHeight>el.clientHeight))
   assert.ok(await detailContent.evaluate(el=>el.scrollHeight>el.clientHeight))
   const listScrollBox=await caseList.boundingBox()
@@ -125,6 +125,9 @@ try{
   await screenshot("layout-after/1-cases.png")
 
   await navigation("整集测试").click()
+  await page.getByRole("button",{name:"智能体命令",exact:true}).click()
+  await page.getByRole("combobox",{name:"测试集",exact:true}).selectOption("agent-demo")
+  await page.getByRole("heading",{name:"本地 Query 新开、切换模型与续聊"}).waitFor()
   await assertSingleHeading("整集测试")
   await assertRunPlacement(page.getByRole("button",{name:"运行整集",exact:true}))
   const [batchResponse]=await Promise.all([
@@ -181,6 +184,8 @@ try{
   await assertSingleHeading("历史与对比")
   await screenshot("layout-after/4-history.png")
   await navigation("用例测试").click()
+  await page.getByRole("button",{name:"普通命令",exact:true}).click()
+  await page.getByRole("heading",{name:"读取本地 Agent 目录"}).waitFor()
   const layouts=[]
   for(const width of [1366,1280,1024,760,390,320]){
     await page.setViewportSize({width,height:860})
@@ -188,7 +193,7 @@ try{
     const height=Math.round((await header.boundingBox()).height)
     assert.equal(height,width>760?40:47)
     await assertSingleHeading("用例测试")
-    await assertRunPlacement(page.getByRole("button",{name:"运行所选（2）",exact:true}))
+    await assertRunPlacement(page.getByRole("button",{name:"运行用例",exact:true}))
     const table=page.locator(".list-panel .table-scroll")
     if(width<=760)assert.equal(await table.evaluate(el=>el.scrollHeight-el.clientHeight),0)
     if(width<575)assert.ok(await table.evaluate(el=>el.scrollWidth>el.clientWidth))

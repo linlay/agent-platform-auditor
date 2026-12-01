@@ -8,7 +8,7 @@ import { check, type CaseResult } from './types.js';
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
-    console.log('npm run validate -- [--only P01,C01,chat,capability] [--report-dir reports/run-name] [--keep-chats] [--list]\nConfigure exported PLATFORM_URL, PLATFORM_TOKEN_FILE, PLATFORM_AGENT_KEY. See README.md.'); return;
+    console.log('npm run validate -- [--only P01,C01,chat,audit-run,audit-mailbox,audit-access,audit-storage] [--report-dir reports/run-name] [--keep-chats] [--list]\nConfigure exported PLATFORM_URL, PLATFORM_TOKEN_FILE, PLATFORM_AGENT_KEY. See README.md.'); return;
   }
   let only: string | undefined;
   let directory = resolve('reports', new Date().toISOString().replaceAll(':', '-'));

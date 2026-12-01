@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import { resetSchemaRegistryForTest } from "./domain/schemaRegistry";
+import { directoryView, initialFilter, provisionalChat } from "./domain/chatDirectory";
+import type { AuditResponse } from "./workers/audit.worker";
+import { AuditPanels } from "./components/ChatReview";
+import { auditRecords } from "./domain/auditor";
+import { parseInput } from "./domain/parsers";
+import { loadSchemaRegistry, resetSchemaRegistryForTest } from "./domain/schemaRegistry";
 
 const root = path.resolve(__dirname, "..");
 
@@ -32,88 +37,16 @@ beforeEach(() => {
   });
 });
 
-describe("App file import", () => {
-  test("single file replaces textarea and auto parses", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
+async function renderAudit(raw: string) {
+  await loadSchemaRegistry();
+  const parsed = parseInput(raw, "jsonl");
+  return render(<AuditPanels result={auditRecords(parsed.records, { parseIssues: parsed.parseIssues })} />);
+}
 
-    const fileRecord = {
-      chatId: "chat-file",
-      runId: "run-file",
-      updatedAt: 1780837893831,
-      liveSeq: 7,
-      query: {
-        requestId: "req-file",
-        chatId: "chat-file",
-        role: "user",
-        message: "hello from file",
-        runId: "run-file"
-      },
-      _type: "query"
-    };
-    const file = new File([JSON.stringify(fileRecord)], "chat.jsonl", { type: "application/jsonl" });
-
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
-
-    await waitFor(() => {
-      expect(screen.getByDisplayValue(JSON.stringify(fileRecord))).toBeTruthy();
-      expect(screen.getByText((content, element) => element?.className === "timeline-group-title" && content === "runId = run-file")).toBeTruthy();
-      expect(screen.getByText((content, element) => element?.className === "tl-type" && content === "query")).toBeTruthy();
-      expect(screen.getByText("hello from file")).toBeTruthy();
-      expect(container.querySelector(".tl-header-default .tl-h-seq")?.textContent).toBe("Seq");
-      expect(container.querySelector(".tl-header-default .tl-h-live-seq")?.textContent).toBe("LiveSeq");
-      expect(container.querySelector(".tl-header-default .tl-h-issues")?.textContent).toBe("ISSUES");
-      const defaultHeaderChildren = Array.from(container.querySelectorAll(".tl-header-default > span"));
-      const issuesIndex = defaultHeaderChildren.findIndex((el) => el.classList.contains("tl-h-issues"));
-      const timeIndex = defaultHeaderChildren.findIndex((el) => el.classList.contains("tl-h-time"));
-      expect(issuesIndex).toBeGreaterThanOrEqual(0);
-      expect(timeIndex).toBeGreaterThanOrEqual(0);
-      expect(issuesIndex).toBeLessThan(timeIndex);
-    });
-  });
-
-  test("HAR WebSocket file uses WS timeline columns", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
-
-    const harRaw = fs.readFileSync(path.join(root, "test/fixtures/ws/har-websocket.json"), "utf8");
-    const file = new File([harRaw], "capture.har", { type: "application/json" });
-
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
-
-    await screen.findByText("WebSocket Frame 日志", { selector: ".mode-badge" });
-    await waitFor(() => expect(container.querySelectorAll(".tl-entry-ws")).toHaveLength(5));
-
-    expect(container.querySelector(".timeline-panel .timeline")).toBeTruthy();
-    expect(container.querySelector(".tl-header-ws .tl-h-dir")?.textContent).toBe("Dir");
-    expect(container.querySelector(".tl-header-ws .tl-h-frame")?.textContent).toBe("Frame");
-    expect(container.querySelector(".tl-header-ws .tl-h-type")?.textContent).toBe("Type");
-    expect(container.querySelector(".tl-header-ws .tl-h-id")?.textContent).toBe("ID");
-    expect(container.querySelector(".tl-header-ws .tl-h-seq")).toBeNull();
-    expect(container.querySelector(".tl-header-ws .tl-h-live-seq")).toBeNull();
-    expect(container.querySelector(".tl-header-ws .tl-h-issues")?.textContent).toBe("ISSUES");
-    expect(screen.queryByText("LiveSeq")).toBeNull();
-
-    const dirs = Array.from(container.querySelectorAll(".tl-ws-dir")).map((element) => element.textContent);
-    const frames = Array.from(container.querySelectorAll(".tl-ws-frame")).map((element) => element.textContent);
-    const types = Array.from(container.querySelectorAll(".tl-ws-type")).map((element) => element.textContent);
-    const ids = Array.from(container.querySelectorAll(".tl-ws-id")).map((element) => element.textContent);
-
-    expect(dirs).toEqual(["send", "receive", "receive", "receive", "receive"]);
-    expect(frames).toEqual(["request", "push", "response", "stream", "stream"]);
-    expect(types).toContain("/api/query");
-    expect(types).toContain("connected");
-    expect(types).toContain("content.delta");
-    expect(ids).toContain("req-1");
-  });
-
+describe("Chat review", () => {
   test("global issues render below overview and select their record", async () => {
     const user = userEvent.setup();
     const writeText = installClipboardMock();
-    const { container } = render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
 
     const issueRecord = {
       chatId: "chat-issues",
@@ -130,26 +63,23 @@ describe("App file import", () => {
       _type: "query",
       extraTop: "boom"
     };
-    const file = new File([JSON.stringify(issueRecord)], "issues.jsonl", { type: "application/jsonl" });
+    const { container } = await renderAudit(JSON.stringify(issueRecord));
 
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
-
-    const leftPanel = container.querySelector(".left-panel") as HTMLElement;
     const rightPanel = container.querySelector(".right-panel") as HTMLElement;
     expect(within(rightPanel).queryByRole("button", { name: "问题" })).toBeNull();
     expect(within(rightPanel).getByRole("button", { name: "属性" })).toBeTruthy();
     expect(within(rightPanel).getByRole("button", { name: "原始json" })).toBeTruthy();
 
-    expect(await within(leftPanel).findByText((content, element) => element?.className === "issues-group-title severity-error" && content.startsWith("错误 ("))).toBeTruthy();
-    expect(within(leftPanel).getByText("UNKNOWN_FIELD")).toBeTruthy();
-    expect(within(leftPanel).getByText("未知字段 extraTop")).toBeTruthy();
+    expect(await within(container).findByText((content, element) => element?.className === "issues-group-title severity-error" && content.startsWith("错误 ("))).toBeTruthy();
+    expect(within(container).getByText("UNKNOWN_FIELD")).toBeTruthy();
+    expect(within(container).getByText("未知字段 extraTop")).toBeTruthy();
 
-    await user.click(within(leftPanel).getByRole("button", { name: "复制问题 UNKNOWN_FIELD extraTop" }));
+    await user.click(within(container).getByRole("button", { name: "复制问题 UNKNOWN_FIELD extraTop" }));
 
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Code: UNKNOWN_FIELD"));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Path: extraTop"));
 
-    const issueButton = within(leftPanel).getByText("UNKNOWN_FIELD").closest("button");
+    const issueButton = within(container).getByText("UNKNOWN_FIELD").closest("button");
     expect(issueButton).toBeTruthy();
     await user.click(issueButton as HTMLButtonElement);
 
@@ -167,8 +97,6 @@ describe("App file import", () => {
       configurable: true,
       value: scrollIntoView
     });
-    const { container } = render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
 
     const fileRecord = {
       chatId: "chat-raw",
@@ -184,9 +112,7 @@ describe("App file import", () => {
       },
       _type: "query"
     };
-    const file = new File([JSON.stringify(fileRecord)], "raw.jsonl", { type: "application/jsonl" });
-
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
+    const { container } = await renderAudit(JSON.stringify(fileRecord));
     await user.click(await screen.findByText("raw search target"));
 
     expect(screen.queryByRole("button", { name: "json" })).toBeNull();
@@ -215,8 +141,6 @@ describe("App file import", () => {
   test("property panel expands a system object as a tree", async () => {
     const user = userEvent.setup();
     const writeText = installClipboardMock();
-    render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
 
     const fileRecord = {
       chatId: "chat-systems",
@@ -239,9 +163,7 @@ describe("App file import", () => {
       },
       _type: "query"
     };
-    const file = new File([JSON.stringify(fileRecord)], "system.jsonl", { type: "application/jsonl" });
-
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
+    await renderAudit(JSON.stringify(fileRecord));
     await user.click(await screen.findByText("message with systems"));
 
     expect(await screen.findByText("属性校验 #1 (query)")).toBeTruthy();
@@ -273,19 +195,57 @@ describe("App file import", () => {
     expect(await screen.findByText("\"system\"")).toBeTruthy();
   });
 
-  test("top bar no longer has severity dropdown", async () => {
+  test("starts with the local path field and no audit result", () => {
     render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
+    expect(screen.getByRole("button", { name: "打开目录" })).toBeTruthy();
+    expect(screen.getByLabelText("本机目录路径")).toBeTruthy();
+    expect(screen.queryByText("没有发现问题")).toBeNull();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+  });
 
-    expect(screen.queryByLabelText("严重度")).toBeNull();
-    expect(screen.queryByRole("combobox", { name: "严重度" })).toBeNull();
-    expect(screen.getByPlaceholderText("path / value...")).toBeTruthy();
+  test("changing directories clears the review even when both contain the same filename", async () => {
+    const workers: TestWorker[] = [];
+    class TestWorker {
+      onmessage: ((event: { data: AuditResponse }) => void) | null = null;
+      terminate = vi.fn();
+      postMessage = vi.fn();
+      constructor() { workers.push(this); }
+      reply(data: AuditResponse) { act(() => this.onmessage?.({ data })); }
+    }
+    vi.stubGlobal("Worker", TestWorker);
+    let opens = 0;
+    vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
+      if (options.method === "POST") {
+        expect(JSON.parse(String(options.body))).toEqual({ path: "/synthetic/chats" });
+        return { ok: true, json: () => ({ token: String(++opens), path: "/synthetic/chats", count: 1 }) };
+      }
+      const filter = { ...initialFilter, selected: url.includes("selected=0") ? 0 : null };
+      return { ok: true, json: () => ({ ...directoryView([provisionalChat("shared.jsonl", 0)], filter),
+        indexed: 1, searched: 0, selectedName: "shared.jsonl" }) };
+    });
+    try {
+      const user = userEvent.setup();
+      render(<App />);
+      fireEvent.change(screen.getByLabelText("本机目录路径"), { target: { value: "/synthetic/chats" } });
+      const choose = () => user.click(screen.getByRole("button", { name: "打开目录" }));
+      await choose();
+      await user.click(await screen.findByRole("button", { name: /shared.jsonl/ }));
+      const firstAudit = workers[0];
+      const lateReply = firstAudit.onmessage;
+      expect(firstAudit.postMessage).toHaveBeenCalledOnce();
+      await choose();
+      expect(firstAudit.terminate).toHaveBeenCalledOnce();
+      await user.click(screen.getByRole("button", { name: /shared.jsonl/ }));
+      workers[1].reply({ error: "第二个目录的读取错误" });
+      act(() => lateReply?.({ data: { error: "过期结果" } }));
+      expect(screen.getByRole("alert").textContent).toContain("第二个目录的读取错误");
+      expect(screen.queryByText(/过期结果/)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test("overview no longer shows byKind counts", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
 
     const issueRecord = {
       chatId: "chat-overview",
@@ -301,15 +261,13 @@ describe("App file import", () => {
       },
       _type: "query"
     };
-    const file = new File([JSON.stringify(issueRecord)], "overview.jsonl", { type: "application/jsonl" });
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
+    const { container } = await renderAudit(JSON.stringify(issueRecord));
 
-    const leftPanel = container.querySelector(".left-panel") as HTMLElement;
     await waitFor(() => {
-      const overview = leftPanel.querySelector(".overview-panel");
+      const overview = container.querySelector(".overview-panel");
       expect(overview).toBeTruthy();
     });
-    const overview = leftPanel.querySelector(".overview-panel") as HTMLElement;
+    const overview = container.querySelector(".overview-panel") as HTMLElement;
     const labels = Array.from(overview.querySelectorAll(".ov-label")).map((el) => el.textContent);
     expect(labels).toEqual(["记录数", "错误", "警告", "提示"]);
     expect(overview.textContent).not.toContain("jsonl");
@@ -318,8 +276,6 @@ describe("App file import", () => {
 
   test("severity filter buttons live above issues list", async () => {
     const user = userEvent.setup();
-    const { container } = render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
 
     const issueRecord = {
       chatId: "chat-filter",
@@ -336,17 +292,15 @@ describe("App file import", () => {
       _type: "query",
       extraTop: "boom"
     };
-    const file = new File([JSON.stringify(issueRecord)], "filter.jsonl", { type: "application/jsonl" });
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
+    const { container } = await renderAudit(JSON.stringify(issueRecord));
 
-    const leftPanel = container.querySelector(".left-panel") as HTMLElement;
-    const filterRow = await within(leftPanel).findByRole("button", { name: /全部/ });
+    const filterRow = await within(container).findByRole("button", { name: /全部/ });
     expect(filterRow.classList.contains("active")).toBe(true);
 
-    const allBtn = within(leftPanel).getByRole("button", { name: "全部 1" });
-    const errorBtn = within(leftPanel).getByRole("button", { name: "错误 1" });
-    const warningBtn = within(leftPanel).getByRole("button", { name: "警告 0" });
-    const infoBtn = within(leftPanel).getByRole("button", { name: "提示 0" });
+    const allBtn = within(container).getByRole("button", { name: "全部 1" });
+    const errorBtn = within(container).getByRole("button", { name: "错误 1" });
+    const warningBtn = within(container).getByRole("button", { name: "警告 0" });
+    const infoBtn = within(container).getByRole("button", { name: "提示 0" });
     expect(allBtn).toBeTruthy();
     expect(errorBtn).toBeTruthy();
     expect(warningBtn).toBeTruthy();
@@ -354,21 +308,18 @@ describe("App file import", () => {
 
     await user.click(errorBtn);
     expect(errorBtn.classList.contains("active")).toBe(true);
-    expect(within(leftPanel).getByText("UNKNOWN_FIELD")).toBeTruthy();
+    expect(within(container).getByText("UNKNOWN_FIELD")).toBeTruthy();
 
     await user.click(warningBtn);
     expect(warningBtn.classList.contains("active")).toBe(true);
-    expect(within(leftPanel).getByText("没有符合筛选的问题")).toBeTruthy();
+    expect(within(container).getByText("没有符合筛选的问题")).toBeTruthy();
 
     await user.click(allBtn);
     expect(allBtn.classList.contains("active")).toBe(true);
-    expect(within(leftPanel).getByText("UNKNOWN_FIELD")).toBeTruthy();
+    expect(within(container).getByText("UNKNOWN_FIELD")).toBeTruthy();
   });
 
   test("timeline groups show runId label and per-row issue badges", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<App />);
-    await screen.findByText("JSONL (聊天记录)");
 
     const cleanRecord = {
       chatId: "chat-clean",
@@ -403,8 +354,7 @@ describe("App file import", () => {
       extraTop2: 42
     };
     const raw = [JSON.stringify(cleanRecord), JSON.stringify(dirtyRecord)].join("\n");
-    const file = new File([raw], "mixed.jsonl", { type: "application/jsonl" });
-    await user.upload(screen.getByLabelText("选择日志文件"), file);
+    const { container } = await renderAudit(raw);
 
     const titles = Array.from(container.querySelectorAll(".timeline-group-title")).map((el) => el.textContent);
     expect(titles).toContain("runId = run-clean");

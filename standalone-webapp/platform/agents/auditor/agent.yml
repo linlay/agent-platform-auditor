@@ -8,6 +8,25 @@ modelConfig:
 skillConfig:
   skills:
     - review-checklist
-connectorConfig:
-  connectors:
-    - review-format
+toolConfig:
+  excludeTools:
+    - shell
+    - file_read
+    - file_write
+    - file_edit
+    - file_delete
+    - file_glob
+    - file_grep
+    - run_env
+    - web_fetch
+    - agent_invoke
+    - agent_query
+    - chat_send
+    - chat_notify
+    - chat_submit
+    - chat_interrupt
+    - chat_manage
+    - automation_manage
+    - ask_user_question
+    - ask_user_form
+    - artifact_publish

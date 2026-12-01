@@ -1,3 +1,4 @@
+import { mountAppearance } from "./appearance.js";
 import {
   buildExportFilename,
   buildPairedComparison,
@@ -697,6 +698,7 @@ function renderComparison(cmp: ComparisonRecord | null): void {
   const emptyLaunch = el<HTMLElement>("compare-empty-state");
   const newBtn = el<HTMLButtonElement>("btn-new-compare");
   const exportBtn = el<HTMLButtonElement>("btn-export");
+  el<HTMLDetailsElement>("target-build-panel").open = !cmp;
 
   if (!cmp) {
     summaryBand.classList.add("is-hidden");
@@ -1167,7 +1169,10 @@ function switchTab(tab: ActiveTab): void {
 
   const navBtns = document.querySelectorAll<HTMLButtonElement>(".nav-btn[data-tab]");
   for (const btn of navBtns) {
-    btn.classList.toggle("is-active", btn.dataset.tab === tab);
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle("is-active", active);
+    if (active) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
   }
 }
 
@@ -1251,7 +1256,7 @@ async function executeCompare(): Promise<void> {
     renderHistory();
     renderComparison(cmp);
     await refreshTargets();
-    setBanner("ok", `对照完成：${cmp.summary.verdict}`);
+    setBanner("idle", "");
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     setBanner("error", `对照失败: ${msg}`);
@@ -1319,7 +1324,7 @@ async function executeSingleRun(mode: MonitorMode): Promise<void> {
     const first = run.results[0];
     state.selectedScenarioId = first ? first.id : null;
     renderComparison(synthetic);
-    setBanner("ok", synthetic.summary.verdict);
+    setBanner("idle", "");
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     setBanner("error", `运行失败: ${msg}`);
@@ -1569,3 +1574,11 @@ async function bootstrap(): Promise<void> {
 
 void bootstrap();
 
+
+const appearance = document.getElementById("appearance-controls");
+if (appearance) mountAppearance(appearance, "glass", "catalog-lock-auditor-theme");
+const historyDisclosure = el<HTMLDetailsElement>("history-disclosure");
+const narrowHistory = matchMedia("(max-width: 900px)");
+const setHistoryLayout = (): void => { historyDisclosure.open = !narrowHistory.matches; };
+narrowHistory.addEventListener("change", setHistoryLayout);
+setHistoryLayout();

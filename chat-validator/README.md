@@ -2,9 +2,9 @@
 
 ## 1. 项目简介
 
-通过公开 HTTP/SSE API 验证运行中的 Agent Platform。当前提供 **61 个集成用例**：27 个协议与准入用例（P01–P27）、20 个真实对话及会话行为用例（C01–C20）、2 个可选 Project/BOT 用例（X01–X02），以及 12 个多轮、Steer、Planning、Interrupt 工作流（M/S/L/I 系列）。清单见 [cases/platform.json](cases/platform.json)。执行器有独立离线测试，不用离线通过数代替平台通过数。
+通过公开 HTTP/SSE API 和 WebSocket 验证运行中的 Agent Platform。HTTP/SSE 清单提供 **61 个集成用例**：27 个协议与准入用例（P01–P27）、20 个真实对话及会话行为用例（C01–C20）、2 个可选 Project/BOT 用例（X01–X02），以及 12 个多轮、Steer、Planning、Interrupt 工作流（M/S/L/I 系列）。清单见 [cases/platform.json](cases/platform.json)。执行器有独立离线测试，不用离线通过数代替平台通过数。
 
-当前提供命令行执行器和本地交互工作台，没有 WS 客户端或 BOT 派活/回信验证；Planning 已覆盖合成计划的批准、拒绝修订和 steer 失效。Project/BOT 未配置时跳过；KBX 状态只做健康观察，不宣称知识库检索已经验证。
+命令行和本地工作台均提供独立的 WS 单轮聊天验证。Planning 已覆盖合成计划的批准、拒绝修订和 steer 失效。Project/BOT 未配置时跳过；KBX 状态只做健康观察，不宣称知识库检索已经验证。
 
 本机 11949 的实测结果与已发现问题见 [VALIDATION.md](VALIDATION.md)。
 
@@ -96,6 +96,18 @@ Project 须同时配置三个变量；BOT 需显式目标。执行器不创建 A
 
 `npm run test:ui` 是独立浏览器验证，需要工作台和 11949 服务已启动，以及本机 Chrome。它实际点击运行 P01/P02（无需 JWT、不调用模型），检查单例、批量、筛选和窄屏布局；用 `CHROME_PATH` 指定 Chrome 可执行文件。默认 `npm test` 仍为离线测试。
 
+### WebSocket 单轮聊天
+
+在工作台点击「WS 聊天验证」，在密码框输入本人的 Platform access token。可填有权访问的普通 Native Agent key，留空时按现有目录规则选择无 Workspace 的 Native GENERAL。输入测试消息并点击「验证一轮聊天」。页面实时显示事件时间线，在收尾后显示最终助手正文、验证结果和清理状态。输入框在提交或关闭时清空，本轮 WS 结果仅在页面内存中展示。
+
+工作台服务连接固定的本机 Platform。HTTP 用于目录鉴权、目标选择和会话清理。聊天通过带 Authorization 请求头的 `/ws` 握手，随后在同一连接发送 `/api/query` 请求帧并接收观察收据、正文和终态。每次只发送一条消息，使用新的随机 `cv_` 会话。收据绑定请求、会话、运行和流标识。对于握手未声明观察收据能力的 v2 平台，使用匹配本轮身份的 `request.query` 绑定运行。只有收到同一流上的非空助手正文、唯一的 `run.complete` 和 `reason: done` 结束帧，且清理成功，才会显示通过。提前断线、超时、错误事件和缺少最终正文均有独立结论。
+
+在本目录用独立命令执行同一验证，默认发送「请只回复 WS_OK，不调用工具。」。命令读取仓库外的纯文本 token 文件，也支持现有的 `PLATFORM_TOKEN` 环境变量。CLI 只输出结论和清理状态。
+
+```sh
+PLATFORM_TOKEN_FILE=/absolute/path/to/current-token PLATFORM_AGENT_KEY=your-test-agent npm run validate:ws
+```
+
 ## 7. 复杂流程测试
 
 `npm run validate -- --only multiturn,steer,planning,interrupt` 可独立运行新增 12 项。工作台左侧同名分组可逐例或批量运行。每项保留步骤定义、每轮输入、控制接口收据、SSE 时间线及关联 Run / awaiting / steer 标识；没有观察到真正等待或模型输出时不会通过。
@@ -118,3 +130,9 @@ Project 须同时配置三个变量；BOT 需显式目标。执行器不创建 A
 `interrupt` 取消整个 Run，续跑会创建新 Run，不能宣称原地暂停进程或某个任意 Bash 工具。`wait` 的 steer 提前继续、以及 question 的 submit 继续发生在原 Run。Steer 经当前 Mailbox 路径以 `reason:mail` 唤醒时，还必须关联同一用户 `request.steer`；空白 steer 必须有 `steered / continued` 事实。
 
 需要挂载 wait / ask_user_question 的用例会预检目标工具，缺少时明确跳过。复杂场景全部使用本次新建 Chat、禁止 Workspace 编辑，不改变现有 Chat 或 Agent 配置。
+
+## 供专项 Auditor 复用
+
+`npm run validate -- --only audit-run`、`audit-mailbox`、`audit-access`、`audit-storage` 分别选择已实现的用例，多个选择器用逗号分隔。每次运行生成的 report.json 可由专项工作台用 `npm run inspect -- <report.json>` 读取。C11 保存实时终态、冷回放、物理 query 关联和两份正文摘要。C15 保存重发前后 Run 数量、mailId 及真实终态。I04 保留 submit 回执及同 Run 的等待事件。存储审计的 SQLite 对账还需要同次运行的存储副本，可使用隔离测试实例和 `--keep-chats`。旧报告缺少所需证据时，专项审计显示证据不足。
+
+独立集成命令 `npm run build && npm run validate:auditors` 使用相邻 Platform 源码的临时 Go 测试服务、真实 HTTP/SSE 和确定性 Provider。它运行 C11、C15、I04，生成带合成会话 SQLite 副本的 reports/auditor-* 目录。支持 `PLATFORM_SOURCE` 指定被测版本。这个命令不需要现有 Platform 实例或模型密钥。

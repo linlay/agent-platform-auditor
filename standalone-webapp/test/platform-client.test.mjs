@@ -1,10 +1,44 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {collectPlatformSSE} from '../backend/platform-client.mjs';
-function response(events){const bytes=new TextEncoder().encode(events);return new Response(new ReadableStream({start(c){for(let i=0;i<bytes.length;i+=3)c.enqueue(bytes.slice(i,i+3));c.close();}}),{headers:{'Content-Type':'text/event-stream'}});}
-const event=e=>'event: message\ndata: '+JSON.stringify(e)+'\n\n';
-test('collects complete UTF-8 model deltas and ignores other runs',async()=>{
- const content='完整审阅报告'.repeat(80);const stream=event({type:'content.delta',runId:'other',delta:'ignored'})+event({type:'content.delta',runId:'main',delta:content})+event({type:'run.complete',runId:'main'})+'data: [DONE]\n\n';
- assert.equal((await collectPlatformSSE(response(stream),'main')).content,content);
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPlatformClient, verifyResult } from '../backend/platform-client.mjs';
+
+const report = '## 审阅结论\n一项不足。\n## 发现\n缺少证据。\n## 修改建议\n补充证据。\n## 验收清单\n比对报告。';
+const run = { text: report, chatId: 'chat-id', runId: 'run-id' };
+
+test('accepts a complete attributed report and rejects partial responses or empty sections', () => {
+  assert.deepEqual(verifyResult(run), run);
+  for (const result of [
+    { ...run, text: report.replace('补充证据。', '') },
+    { ...run, text: report.split('\n## 验收清单')[0] },
+    { ...run, text: report + '\n## 其他\n额外章节' },
+    { ...run, runId: '' },
+    { ...run, text: report + 'a'.repeat(24001) }
+  ]) {
+    assert.throws(() => verifyResult(result), { code: 'report_incomplete' });
+  }
 });
-test('rejects run failure, truncated streams and oversized reports',async()=>{
- for(const stream of [event({type:'run.error'}),event({type:'content.delta',delta:'partial'}),event({type:'content.delta',delta:'x'.repeat(24001)})])await assert.rejects(collectPlatformSSE(response(stream)));
+
+test('invokes the managed SDK with a fixed skill scope and protects upstream errors', async () => {
+  let supplied;
+  const env = { DESKTOP_ACTION_BRIDGE_URL: 'http://127.0.0.1:99/webapps', DESKTOP_ACTION_BRIDGE_TOKEN: 'synthetic' };
+  const adapter = await createPlatformClient(env, async () => ({
+    createBackendClient: options => {
+      assert.deepEqual(options, { url: env.DESKTOP_ACTION_BRIDGE_URL, token: 'synthetic' });
+      return { agent: { query: async args => { supplied = args; return run; } } };
+    }
+  }));
+  assert.deepEqual(await adapter('待审内容', ['review-checklist']), run);
+  assert.deepEqual(Object.keys(supplied).sort(), ['message', 'skillIds']);
+  assert.deepEqual(supplied.skillIds, ['review-checklist']);
+  assert.match(supplied.message, /待审内容$/);
+  assert.equal(await createPlatformClient({}), null);
+
+  const failed = await createPlatformClient(env, async () => ({
+    createBackendClient: () => ({
+      agent: { query: async () => { throw Object.assign(new Error('private-upstream-message'), { code: 'assistant_timeout' }); } }
+    })
+  }));
+  await assert.rejects(failed('text', []), error =>
+    error.status === 504 && error.code === 'agent_timeout' &&
+    error.upstreamCode === 'assistant_timeout' && !error.message.includes('private-upstream-message'));
 });

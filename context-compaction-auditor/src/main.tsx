@@ -1,6 +1,7 @@
+import { AppearanceControls } from "./AppearanceControls";
 import { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, ArrowDownToLine, ChevronRight, CircleCheck, CircleHelp, ClipboardCheck, FlaskConical, History as HistoryIcon, Layers3, ListChecks, Moon, Play, Search, Blocks, Sun, TriangleAlert } from 'lucide-react'
+import { Activity, ArrowDownToLine, ChevronRight, CircleCheck, CircleHelp, FlaskConical, History as HistoryIcon, Layers3, ListChecks, Play, Search, Blocks, TriangleAlert } from 'lucide-react'
 import { api, outcome, send, type Case, type Result, type Run } from './domain'
 import { Empty, Inspector, Status } from './Inspector'
 import { History } from './History'
@@ -25,7 +26,6 @@ function App() {
   const [submitting, setSubmitting] = useState(false)
   const [active, setActive] = useState<Run>()
   const [error, setError] = useState('')
-  const [dark, setDark] = useState(() => (localStorage.getItem('compaction-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark')
 
   useEffect(() => {
     void api<{ cases: Case[]; importProfiles: Case[]; platformAvailable: boolean }>('/api/cases').then(data => {
@@ -33,10 +33,6 @@ function App() {
     }).catch(e => setError(String(e))).finally(() => setLoaded(true))
   }, [])
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    localStorage.setItem('compaction-theme', dark ? 'dark' : 'light')
-  }, [dark])
 
   const activeID = active && !active.finished ? active.id : undefined
   useEffect(() => {
@@ -130,7 +126,7 @@ function App() {
         ] as const).map(([id, label, Icon]) => <button key={id} aria-current={view === id && !historical ? 'page' : undefined} onClick={() => go(id)}><Icon size={16} />{label}</button>)}
       </nav>
       <div className="top-right"><span className="connection" title={platform ? '本地 Platform 可执行文件就绪' : '本地 Platform 可执行文件未配置'}><i className={platform ? 'ready' : ''} />{!loaded ? '连接中' : platform ? 'Platform 就绪' : '样本模式'}</span>
-        <button className="icon ghost" title={dark ? '切换浅色' : '切换深色'} aria-label={dark ? '切换浅色' : '切换深色'} onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
+        <AppearanceControls />
       </div>
     </header>
     <main>
@@ -141,7 +137,7 @@ function App() {
         <div className="page-title">
           <div>
             <h1>{historical ? '运行报告' : '用例工作台'}</h1>
-            <p>{historical ? <code>{report?.id}</code> : '运行压缩回归，并沿实际模型请求与物理记录追踪结果'}</p>
+            {historical && <p><code>{report?.id}</code></p>}
           </div>
           <div className="page-actions">
             {historical ? <button className="secondary" onClick={() => go('history')}>返回历史</button> : <>
@@ -165,11 +161,10 @@ function App() {
         {activeID && !historical && <p className="run-progress" role="status"><span />已完成 {active?.results.length} / {active?.cases.length} 条</p>}
         <div className="work-grid">
           <section className="panel cases" aria-label="用例清单">
-            <div className="section-line case-bar"><h2><ClipboardCheck size={16} /> 用例清单</h2>{!historical && <button className="secondary" disabled={actionBlocked || !item} onClick={() => item && void execute([item.id])}><Play size={14} />运行当前</button>}</div>
-            <div className="filters"><label className="search"><Search size={16} /><input type="search" aria-label="搜索用例" placeholder="搜索用例、ID 或分类" value={search} onChange={e => setSearch(e.target.value)} /></label>
-              {!historical && <select aria-label="证据来源" value={source} onChange={e => setSource(e.target.value)}><option value="all">全部来源</option><option value="platform">真实 Platform</option><option value="sample">导入样本</option></select>}
+            <div className="filters"><h2 className="sr-only">用例清单</h2><label className="search"><Search size={16} /><input type="search" aria-label="搜索用例" placeholder="搜索用例、ID 或分类" value={search} onChange={e => setSearch(e.target.value)} /></label>
+              {!historical && <><select aria-label="证据来源" value={source} onChange={e => setSource(e.target.value)}><option value="all">全部来源</option><option value="platform">真实 Platform</option><option value="sample">导入样本</option></select><button className="secondary" disabled={actionBlocked || !item} onClick={() => item && void execute([item.id])}><Play size={14} />运行当前</button></>}
             </div>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="用例列表">
               <table className="case-table">
                 <thead><tr>{!historical && <th><label className="checkbox center"><input type="checkbox" aria-label="选择当前筛选的所有用例" checked={checkedAll} onChange={() => setSelected(old => checkedAll ? old.filter(id => !filtered.some(c => c.id === id)) : [...new Set([...old, ...filtered.map(c => c.id)])])} /></label></th>}<th>用例</th><th>来源</th><th>判断</th><th><span className="sr-only">打开</span></th></tr></thead>
                 <tbody>{filtered.map(c => {

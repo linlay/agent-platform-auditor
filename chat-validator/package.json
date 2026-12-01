@@ -12,12 +12,18 @@
     "validate": "node dist/src/cli.js",
     "cases": "node dist/src/cli.js --list",
     "ui": "node dist/src/ui/server.js",
-    "test:ui": "node scripts/check-ui.mjs"
+    "test:ui": "node scripts/check-ui.mjs",
+    "validate:ws": "node dist/src/ws-cli.js",
+    "validate:auditors": "node scripts/validate-auditor-fixture.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@types/node": "^20.17.57",
+    "@types/ws": "^8.18.2",
     "typescript": "^5.8.3",
     "vitest": "^2.1.9"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
   }
 }

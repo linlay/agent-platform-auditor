@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Runner } from '../scenarios/runner.js';
 import { loadCases, selectCases } from '../cases.js';
-import { loadConfig } from '../config.js';
+import { loadConfig, localPlatform } from '../config.js';
 import { writeReport } from '../reporting/report.js';
 import type { Evidence, CaseResult } from '../types.js';
 
@@ -11,15 +11,16 @@ export class Jobs {
   private jobs = new Map<string, Job>();
   constructor(private reportsRoot: string) {}
   get(id: string): Job | undefined { return this.jobs.get(id); }
+  get active(): boolean { return [...this.jobs.values()].some(job => job.state !== 'completed'); }
   async start(input: unknown): Promise<Job> {
-    if ([...this.jobs.values()].some(j => j.state !== 'completed')) throw new Error('已有测试正在运行，请等待或停止后续执行');
+    if (this.active) throw new Error('已有测试正在运行，请等待或停止后续执行');
     if (!input || typeof input !== 'object') throw new Error('无效的运行参数');
     const data = input as Record<string, unknown>;
     if (!Array.isArray(data.ids) || !data.ids.length || data.ids.length > 100 || data.ids.some(id=>typeof id!=='string')) throw new Error('请选择要运行的用例');
     if (typeof data.token !== 'string' || data.token.length > 16000 || typeof data.agentKey !== 'string' || data.agentKey.length > 200) throw new Error('Token 或 Agent 参数无效');
     const cases = selectCases(await loadCases(), (data.ids as string[]).join(','));
-    if ([...this.jobs.values()].some(j=>j.state!=='completed')) throw new Error('已有测试正在运行');
-    const config = loadConfig({ PLATFORM_URL:'http://127.0.0.1:11949',PLATFORM_TOKEN:data.token,PLATFORM_AGENT_KEY:data.agentKey,PLATFORM_TIMEOUT_MS:'120000' });
+    if (this.active) throw new Error('已有测试正在运行');
+    const config = loadConfig({ PLATFORM_URL:localPlatform,PLATFORM_TOKEN:data.token,PLATFORM_AGENT_KEY:data.agentKey,PLATFORM_TIMEOUT_MS:'120000' });
     const id = 'ui-' + new Date().toISOString().replaceAll(':','-') + '-' + randomUUID().slice(0,8);
     const job: Job = { id,state:'running',startedAt:new Date().toISOString(),results:[],cleanupErrors:[],current:'',currentStep:'',liveEvidence:[],stop:false };
     this.jobs.set(id,job);

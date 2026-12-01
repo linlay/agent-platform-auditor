@@ -4,6 +4,8 @@ import { resolve, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redact } from '../reporting/report.js';
 import { loadCases } from '../cases.js';
+import { loadConfig, localPlatform } from '../config.js';
+import { runWsChat } from '../scenarios/ws-chat.js';
 import { Jobs } from './jobs.js';
 
 const projectRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -37,6 +39,8 @@ export async function listReports(root: string) {
 }
 export function createReportServer(reportsRoot = join(projectRoot, 'reports'), assetsRoot = join(projectRoot, 'ui')): Server {
   const jobs = new Jobs(reportsRoot);
+  let wsActive = false;
+  let startingBatch = false;
   return createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -49,16 +53,48 @@ export function createReportServer(reportsRoot = join(projectRoot, 'reports'), a
       if (!allowedHosts.includes(request.headers.host??'') || (request.headers.origin && request.headers.origin!==origin)) { send(403,{error:'仅接受本机同源请求'});return; }
       if(request.method==='POST') {
         if(request.headers['x-validator-request']!=='1'){send(403,{error:'缺少本机操作标识'});return;}
-        if(url.pathname==='/api/runs'){
-          let content='';
-          for await(const chunk of request){content+=String(chunk);if(Buffer.byteLength(content)>65536){send(413,{error:'请求过大'});return;}}
-          try{const job=await jobs.start(JSON.parse(content));send(202,{id:job.id});}catch(error){send(400,{error:(error as Error).message});}
+        if (url.pathname === '/api/ws-chat' || url.pathname === '/api/runs') {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          for await (const chunk of request) {
+            size += chunk.length;
+            if (size > 65536) { send(413, { error: '请求过大' }); return; }
+            chunks.push(chunk);
+          }
+          let input: unknown;
+          try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+          catch { send(400, { error: '请求 JSON 无效' }); return; }
+          if (wsActive || startingBatch || jobs.active) { send(409, { error: '已有验证正在运行，请等待收尾' }); return; }
+          if (url.pathname === '/api/runs') {
+            startingBatch = true;
+            try { const job = await jobs.start(input); send(202, { id: job.id }); }
+            catch (error) { send(400, { error: (error as Error).message }); }
+            finally { startingBatch = false; }
+            return;
+          }
+          const data = input as Record<string, unknown> | null;
+          if (!data || typeof data.token !== 'string' || !data.token.trim() || data.token.length > 16000 ||
+              typeof data.agentKey !== 'string' || data.agentKey.length > 200 ||
+              typeof data.message !== 'string' || !data.message.trim() || data.message.length > 4000) {
+            send(400, { error: '请检查 access token、Agent 和消息' }); return;
+          }
+          wsActive = true;
+          try {
+            const config = loadConfig({ PLATFORM_URL: localPlatform, PLATFORM_TOKEN: data.token, PLATFORM_AGENT_KEY: data.agentKey });
+            response.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' });
+            response.flushHeaders();
+            await runWsChat(config, data.message, update => {
+              if (!response.destroyed) response.write(JSON.stringify(update) + '\n');
+            });
+            response.end();
+          } finally { wsActive = false; }
           return;
         }
         const match=/^\/api\/runs\/([^/]+)\/stop$/.exec(url.pathname);
         if(match){const job=jobs.get(match[1]!);if(!job){send(404,{error:'运行不存在'});return;}job.stop=true;send(200,{accepted:true});return;}
       }
       if (request.method !== 'GET') { send(405, { error: 'Method not allowed' }); return; }
+      if (url.pathname === '/api/activity') { send(200, { active: wsActive || startingBatch || jobs.active }); return; }
       if(url.pathname.startsWith('/api/runs/')){const job=jobs.get(url.pathname.slice(10));if(!job){send(404,{error:'运行不存在'});return;}send(200,redact(job));return;}
       if (url.pathname === '/api/reports') { send(200, await listReports(reportsRoot)); return; }
       if (url.pathname === '/api/cases') { send(200, await loadCases()); return; }
@@ -69,7 +105,10 @@ export function createReportServer(reportsRoot = join(projectRoot, 'reports'), a
       }
       const assets: Record<string, [string, string]> = {
         '/': [join(assetsRoot, 'index.html'), 'text/html; charset=utf-8'],
+        '/appearance.css': [join(assetsRoot, 'appearance.css'), 'text/css; charset=utf-8'],
+        '/appearance.js': [fileURLToPath(new URL('./appearance.js', import.meta.url)), 'text/javascript; charset=utf-8'],
         '/styles.css': [join(assetsRoot, 'styles.css'), 'text/css; charset=utf-8'],
+        '/ws-chat.js': [fileURLToPath(new URL('./ws-chat.js', import.meta.url)), 'text/javascript; charset=utf-8'],
         '/app.js': [fileURLToPath(new URL('./app.js', import.meta.url)), 'text/javascript; charset=utf-8']
       };
       const asset = assets[url.pathname];

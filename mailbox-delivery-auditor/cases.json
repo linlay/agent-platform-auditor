@@ -1,0 +1,134 @@
+{
+  "name": "mailbox-delivery-auditor",
+  "title": "Mailbox 投递与结算",
+  "description": "追踪发信、子信消费、父信结算及附件到达收件 Chat 的过程。",
+  "port": 5192,
+  "cases": [
+    {
+      "id": "M01",
+      "title": "双子信分次消费与重复结算",
+      "expected": "第一封子信消费后父信仍在办，第二封消费后重复收尾只生成一封最终回信。",
+      "package": "mailbox",
+      "test": "TestAuditorMailSettlement",
+      "file": "probes/mailbox_test.go",
+      "probe": true
+    },
+    {
+      "id": "M02",
+      "title": "忙时插入与排队",
+      "expected": "按运行状态决定 inserted/queued，等待项及冻结选项符合预期。",
+      "package": "server",
+      "test": "TestUserSendBusyDeliveryAndStrictProtocol",
+      "file": "internal/server/send_integration_test.go",
+      "probe": false
+    },
+    {
+      "id": "M03",
+      "title": "指定 Run 的即时投递",
+      "expected": "未匹配的 steer 不会改投其他 Run。",
+      "package": "mailbox",
+      "test": "TestImmediateSteerFailsWithRunVerdictAndIsNeverRequeued",
+      "file": "internal/mailbox/user_test.go",
+      "probe": false
+    },
+    {
+      "id": "M04",
+      "title": "通知与请示",
+      "expected": "归属原始派工并按状态撤回。",
+      "package": "mailbox",
+      "test": "TestNotifyAndAskFollowOpeningLetterAndWithdraw",
+      "file": "internal/mailbox/mailbox_test.go",
+      "probe": false
+    },
+    {
+      "id": "M05",
+      "title": "三箱及筛选",
+      "expected": "发件、收件与状态过滤一致。",
+      "package": "mailbox",
+      "test": "TestMailboxBoxesAndIntersection",
+      "file": "internal/mailbox/user_test.go",
+      "probe": false
+    },
+    {
+      "id": "M06",
+      "title": "重投时的旧尝试",
+      "expected": "迟到的旧投递不能覆盖新投递状态。",
+      "package": "mailbox",
+      "test": "TestConsumeBeforeDeliveryReturnsAndStaleAttemptFencing",
+      "file": "internal/mailbox/mailbox_test.go",
+      "probe": false
+    },
+    {
+      "id": "M07",
+      "title": "两份同内容产物",
+      "expected": "不同产物维持各自身份，显式附件维持原样。",
+      "package": "mailbox",
+      "test": "TestReplyArtifactsDoNotCollapseEqualBytesOrChangeExplicitFiles",
+      "file": "internal/mailbox/work_test.go",
+      "probe": false
+    },
+    {
+      "id": "M08",
+      "title": "产物冲突与人工重投",
+      "expected": "冲突挂起，多次人工重投保留收件数据。",
+      "package": "mailbox",
+      "test": "TestArtifactPathConflictSuspendsLetterAndRepeatedManualDelivery",
+      "file": "internal/mailbox/mailbox_test.go",
+      "probe": false
+    },
+    {
+      "id": "M09",
+      "title": "启动清理",
+      "expected": "重新打开后按当前 mail.db 启动合同创建新账本。",
+      "package": "mailbox",
+      "test": "TestStartupResetsOldSchemaAndSidecars",
+      "file": "internal/mailbox/lifecycle_test.go",
+      "probe": false
+    },
+    {
+      "id": "M10",
+      "title": "两端 Chat 最终结果",
+      "expected": "收件 Chat 真正执行，发件 Chat 收到完成结果。",
+      "package": "server",
+      "test": "TestMailboxStartsDetachedRunAndReturnsCompleteResultToWaitingChat",
+      "file": "internal/server/mailbox_integration_test.go",
+      "probe": false
+    },
+    {
+      "id": "M11",
+      "title": "正文保留期",
+      "expected": "正文清理后关系、收据及文件仍可追溯。",
+      "package": "mailbox",
+      "test": "TestRetentionClearsBodiesButPreservesReceiptsRelationsAndChatFiles",
+      "file": "internal/mailbox/lifecycle_test.go",
+      "probe": false
+    },
+    {
+      "id": "M12",
+      "title": "用户来信边界",
+      "expected": "用户邮件保持普通输入语义。",
+      "package": "mailbox",
+      "test": "TestUserMailHasNoEnvelopeReplyOrDerivedControl",
+      "file": "internal/mailbox/user_test.go",
+      "probe": false
+    },
+    {
+      "id": "M13",
+      "title": "主要聊天的选择与队列",
+      "expected": "活动主聊天按身份与投递类型进入相应队列。",
+      "package": "runtime/query",
+      "test": "TestPrimaryQueuesAllMailAndOrdinaryChatsQueueUnrelatedWork",
+      "file": "internal/runtime/query/primary_chat_role_test.go",
+      "probe": false
+    },
+    {
+      "id": "M14",
+      "title": "两端产物 manifest",
+      "expected": "收件 Chat 展示原发布身份，变更通知送达。",
+      "package": "runtime/query",
+      "test": "TestMailArtifactCommitNotifiesMainAndProjectsOriginalPublication",
+      "file": "internal/runtime/query/mailbox_artifacts_test.go",
+      "probe": false
+    }
+  ]
+}

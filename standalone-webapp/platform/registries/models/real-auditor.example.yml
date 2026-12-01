@@ -1,5 +1,5 @@
-# 复制为本目录 real-auditor.yml，再将本实例 Agent 的 modelKey 改为 real-auditor。
-key: real-auditor
+# 部署时复制到实例私有 registries/models/auditor-model.yml。
+key: auditor-model
 name: 我的审阅模型
 provider: private-provider
 protocol: OPENAI

@@ -15,7 +15,7 @@ import (
 const maxHistoryRead = 64 << 20
 
 // readLocalRun records the matching rows from the private CLI transcript.
-func readLocalRun(runtimeDir string, identity audit.Identity) any {
+func readLocalRun(runtimeDir string, identity audit.Identity, secret string) any {
 	out := map[string]any{"source": "runtime JSONL", "chatId": identity.ChatID, "runId": identity.RunID, "persisted": false}
 	fail := func(err error) any { out["error"] = err.Error(); return out }
 	if !audit.ValidID(identity.ChatID) || !audit.ValidID(identity.RunID) {
@@ -75,6 +75,6 @@ func readLocalRun(runtimeDir string, identity audit.Identity) any {
 	}
 	out["persisted"] = len(kinds) > 0
 	out["records"] = kinds
-	out["assistantText"] = redact(text.String(), "")
+	out["assistantText"] = redact(text.String(), secret)
 	return out
 }

@@ -9,7 +9,10 @@ export const JSONL_TYPES = [
   "steer",
   "system",
   "step",
-  "compact"
+  "compact",
+  "compact.checkpoint",
+  "compact.run.checkpoint",
+  "compact.tool"
 ] as const;
 
 export const ROLES = ["user", "assistant", "system", "tool"] as const;

@@ -14,9 +14,15 @@ export async function loadCases(): Promise<CaseDefinition[]> {
   check(new Set(definitions.map(c => c.id)).size === definitions.length, 'Duplicate case ID');
   return definitions;
 }
+export const auditorSelections: Record<string, readonly string[]> = {
+  'audit-run': ['C01', 'C10', 'C11', 'S01', 'I01'],
+  'audit-mailbox': ['C14', 'C15', 'C16'],
+  'audit-access': ['C08', 'C09', 'I03', 'I04'],
+  'audit-storage': ['C11', 'C12', 'C19']
+};
 export function selectCases(cases: CaseDefinition[], only?: string): CaseDefinition[] {
   if (!only) return cases;
-  const names = only.split(',').map(s => s.trim());
+  const names = only.split(',').map(s => s.trim()).flatMap(s => Object.hasOwn(auditorSelections, s) ? auditorSelections[s]! : [s]);
   for (const name of names) check(cases.some(c => c.id === name || c.group === name), `Unknown case or group: ${name}`);
   return cases.filter(c => names.includes(c.id) || names.includes(c.group));
 }

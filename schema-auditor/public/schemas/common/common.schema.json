@@ -36,6 +36,7 @@
       "type": "string",
       "enum": [
         "default",
+        "ask_for_approval",
         "auto_approve",
         "full_access"
       ]
@@ -382,6 +383,10 @@
         "toolCallCount": {
           "$ref": "#/definitions/nonNegativeInteger"
         },
+        "upstreamRequestId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
         "promptTokensDetails": {
           "type": "object",
           "additionalProperties": false,
@@ -561,10 +566,7 @@
     },
     "llmRequestOptions": {
       "type": "object",
-      "$comment": "Request options snapshot actual provider parameters; temperature and stream_options are protocol/configuration dependent.",
-      "required": [
-        "stream"
-      ],
+      "$comment": "Request options snapshot provider parameters. Gemini streams via its endpoint and can omit stream from the request body.",
       "additionalProperties": true,
       "properties": {
         "stream": {

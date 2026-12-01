@@ -1,0 +1,1 @@
+{"type":"object","required":["exceeded"],"additionalProperties":false,"properties":{"exceeded":{"type":"boolean"}}}

@@ -26,17 +26,20 @@ export function auditRecords(records: ParsedRecord[], options: { strictness?: St
     if (entry) timeline.push(entry);
   });
 
-  issues.push(...evaluateJsonl(records, strictness));
+  for (const issue of evaluateJsonl(records, strictness)) issues.push(issue);
   crossRecordValidation(records, issues);
 
   timeline.sort((a, b) => timestampValue(a.time) - timestampValue(b.time));
-  const summary = buildSummary(records, issues);
   const allIssues = [...(options.parseIssues ?? []), ...issues];
+  const summary = buildSummary(records, allIssues);
   return { summary, issues, allIssues, normalizedRecords, timeline };
 }
 
 function auditJSONLRecord(rec: ParsedRecord, issues: AuditIssue[], strictness: Strictness): void {
-  if (!isPlainObject(rec.data)) return;
+  if (!isPlainObject(rec.data)) {
+    issues.push(makeIssue("error", "EXPECTED_OBJECT", "聊天记录应为对象", rec.index, "", "object", shortJson(rec.data), "每行需要一个 JSON 对象"));
+    return;
+  }
   const type = stringValue(rec.data._type) || "unknown";
   rec.lineType = type;
   issues.push(...validateJsonl(rec, strictness));

@@ -86,6 +86,7 @@ func (h *Handler) routes() {
 
 	h.mux.HandleFunc("GET /", h.handleIndex)
 	h.mux.HandleFunc("GET /styles.css", h.handleStyles)
+	h.mux.HandleFunc("GET /appearance.css", h.handleStyles)
 	h.mux.Handle("GET /dist/", http.StripPrefix("/dist/", http.FileServer(http.Dir(filepath.Join(h.rootDir, "dist")))))
 }
 
@@ -364,5 +365,5 @@ func (h *Handler) handleIndex(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleStyles(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	http.ServeFile(w, r, filepath.Join(h.rootDir, "public", "styles.css"))
+	http.ServeFile(w, r, filepath.Join(h.rootDir, "public", filepath.Base(r.URL.Path)))
 }

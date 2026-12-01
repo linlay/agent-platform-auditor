@@ -1,0 +1,7 @@
+{
+  "id": "query-context",
+  "title": "Query · 多轮上下文",
+  "category": "provider",
+  "description": "每例启动两次 CLI，验证同一会话的回答及不同 Run 身份。",
+  "environment": "workspace"
+}

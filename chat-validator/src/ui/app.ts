@@ -1,3 +1,5 @@
+import "./ws-chat.js";
+import { mountAppearance } from "./appearance.js";
 export {};
 type RecordValue = Record<string, unknown>;
 interface Case { id: string; title: string; group: string; status: string; durationMs: number; message?: string; evidence: RecordValue[] }
@@ -19,13 +21,49 @@ function empty(text:string){return el('div',text,'empty');}
 function results():Case[]{return definitions.map(d=>report.results.find(r=>r.id===d.id)??(liveCase?.id===d.id?liveCase:undefined)??{...d,status:'pending',durationMs:0,evidence:[]});}
 function render(){
  const all=results();
- const nav=$('groups');nav.replaceChildren();for(const [id,name]of Object.entries(groups)){const b=el('button',undefined,group===id?'active':'');b.append(el('span',name),el('span',String(all.filter(c=>id==='all'||c.group===id).length)));b.onclick=()=>{group=id;render();};nav.append(b);}
- const stats=[['全部用例',all.length,'已执行 '+report.results.length+' 项','', '◫'],['已通过',all.filter(c=>c.status==='passed').length,'最终反馈与断言符合预期','pass','✓'],['需关注',all.filter(c=>!['passed','skipped','pending','running'].includes(c.status)).length,'失败、超时或环境异常','fail','!'],['已跳过',all.filter(c=>c.status==='skipped').length,'缺少能力或测试前提','skip','−']];
- $('metrics').replaceChildren(...stats.map(([title,value,note,cls,mark])=>{const n=el('div',undefined,'metric '+cls);n.append(el('div',String(title),'metric-label'),el('div',String(value),'metric-value'),el('div',String(note),'metric-note'),el('span',String(mark),'metric-mark'));return n;}));
+ const nav=$('groups');nav.replaceChildren();for(const [id,name]of Object.entries(groups)){const b=el('button',undefined,group===id?'active':'');if(group===id)b.setAttribute('aria-current','true');b.append(el('span',name),el('span',String(all.filter(c=>id==='all'||c.group===id).length)));b.onclick=()=>{group=id;render();};nav.append(b);}
+ const stats=[
+   ['全部用例',all.length,''],
+   ['已通过',all.filter(c=>c.status==='passed').length,'pass'],
+   ['需关注',all.filter(c=>!['passed','skipped','pending','running'].includes(c.status)).length,'fail'],
+   ['已跳过',all.filter(c=>c.status==='skipped').length,'skip'],
+ ];
+ $('metrics').replaceChildren(...stats.map(([title,value,cls])=>{const n=el('div',undefined,'metric '+cls);n.append(el('div',String(title),'metric-label'),el('div',String(value),'metric-value'));return n;}));
  const query=$<HTMLInputElement>('search').value.toLowerCase(), status=$<HTMLSelectElement>('status').value;
  const filtered=all.filter(c=>(group==='all'||c.group===group)&&(status==='all'||(status==='issues'?!['passed','skipped','pending','running'].includes(c.status):c.status===status))&&`${c.id} ${c.title} ${c.message??''}`.toLowerCase().includes(query));
  $('count').textContent=String(filtered.length);const list=$('cases');list.replaceChildren();
- for(const c of filtered){const wrap=el('div',undefined,'case-wrap');const check=document.createElement('input');check.type='checkbox';check.checked=chosen.has(c.id);check.setAttribute('aria-label','选择 '+c.id);check.onchange=()=>{check.checked?chosen.add(c.id):chosen.delete(c.id);updateButtons();};check.disabled=busy;const b=el('button',undefined,'case-row '+(c.id===selected?'selected':''));b.setAttribute('aria-pressed',String(c.id===selected));const name=el('div',undefined,'case-name');name.append(el('div',c.id+' / '+(groups[c.group]??c.group),'case-code'),el('div',c.title));const end=el('div',undefined,'case-end');end.append(el('span',c.status==='pending'?'—':c.durationMs<1000?c.durationMs+' ms':(c.durationMs/1000).toFixed(1)+' s','duration'),badge(c.status));b.append(name,end);b.onclick=()=>{selected=c.id;tab='overview';render();};wrap.append(check,b);list.append(wrap);}
+ for (const c of filtered) {
+   const wrap = el('div', undefined, 'case-wrap');
+   const checkTarget = el('label', undefined, 'case-check');
+   const check = document.createElement('input');
+   check.type = 'checkbox';
+   check.checked = chosen.has(c.id);
+   check.setAttribute('aria-label', '选择 ' + c.id);
+   check.onchange = () => { check.checked ? chosen.add(c.id) : chosen.delete(c.id); updateButtons(); };
+   check.disabled = busy;
+   checkTarget.append(check);
+
+   const row = el('button', undefined, 'case-row' + (c.id === selected ? ' selected' : ''));
+   row.setAttribute('aria-pressed', String(c.id === selected));
+   const name = el('span', undefined, 'case-name');
+   name.append(el('span', c.title), el('span', c.id + ' / ' + (groups[c.group] ?? c.group), 'case-code'));
+   const end = el('span', undefined, 'case-end');
+   const duration = c.status === 'pending' ? '—' : c.durationMs < 1000 ? c.durationMs + ' ms' : (c.durationMs / 1000).toFixed(1) + ' s';
+   end.append(el('span', duration, 'duration'), badge(c.status));
+   row.append(name, end);
+   row.onclick = () => {
+     list.querySelector('.selected')?.classList.remove('selected');
+     list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+     selected = c.id;
+     tab = 'overview';
+     row.classList.add('selected');
+     row.setAttribute('aria-pressed', 'true');
+     renderDetail();
+     if (matchMedia('(max-width: 900px)').matches) $('detail').focus();
+   };
+   wrap.append(checkTarget, row);
+   list.append(wrap);
+ }
  if(!filtered.length)list.append(empty('没有匹配的用例，请调整搜索或筛选条件。'));
  const meta=$('run-meta');meta.replaceChildren(el('strong',report.baseUrl??'http://127.0.0.1:11949'),el('br'),el('span',report.startedAt?new Date(report.startedAt).toLocaleString('zh-CN',{hour12:false})+' · 本轮 '+report.results.length+'/'+all.length:'选择用例，开始一次验证'));
  $<HTMLButtonElement>('download').disabled=!report.results.length;
@@ -33,8 +71,12 @@ function render(){
 }
 function updateButtons(){ $<HTMLButtonElement>('refresh').disabled=busy;$<HTMLButtonElement>('import').disabled=busy; $<HTMLButtonElement>('run-selected').disabled=busy||!chosen.size;$('run-selected').textContent=`运行所选 (${chosen.size})`;$<HTMLButtonElement>('run-all').disabled=busy;$<HTMLButtonElement>('stop').disabled=!busy;$<HTMLSelectElement>('reports').disabled=busy; }
 function renderDetail(){const panel=$('detail'),c=results().find(r=>r.id===selected);panel.replaceChildren();if(!c){panel.append(empty('点击左侧用例，查看预期、执行结果和完整证据。'));return;}
- const d=definitions.find(v=>v.id===c.id);const head=el('div',undefined,'detail-top');head.append(el('div',c.id+' · '+groups[c.group],'case-code'));const title=el('div',undefined,'detail-title');title.append(el('h2',c.title),badge(c.status));head.append(title);const actions=el('div',undefined,'detail-meta');actions.append(el('span','耗时 '+c.durationMs+' ms'),el('span',c.evidence.length+' 组证据'));const run=el('button','▶ 运行此用例');run.disabled=busy;run.onclick=()=>void start([c.id]);actions.append(run);head.append(actions);panel.append(head);
- const tabs=el('div',undefined,'tabs');for(const [id,name]of Object.entries({overview:'概览与断言',http:'请求 / 响应',events:'事件与证据'})){const b=el('button',name,tab===id?'active':'');b.onclick=()=>{tab=id;renderDetail();};tabs.append(b);}panel.append(tabs);const body=el('div',undefined,'detail-body');panel.append(body);
+ const d=definitions.find(v=>v.id===c.id);const head=el('div',undefined,'detail-top');
+ const back=el('button','返回用例列表','detail-back');
+ back.onclick=()=>($('cases').querySelector<HTMLButtonElement>('.selected')??$('cases')).focus();
+ head.append(back);
+ head.append(el('div',c.id+' · '+groups[c.group],'case-code'));const title=el('div',undefined,'detail-title');title.append(el('h2',c.title),badge(c.status));head.append(title);const actions=el('div',undefined,'detail-meta');actions.append(el('span','耗时 '+c.durationMs+' ms'),el('span',c.evidence.length+' 组证据'));const run=el('button','▶ 运行此用例');run.disabled=busy;run.onclick=()=>void start([c.id]);actions.append(run);head.append(actions);panel.append(head);
+ const tabs=el('div',undefined,'tabs');for(const [id,name]of Object.entries({overview:'概览与断言',http:'请求 / 响应',events:'事件与证据'})){const b=el('button',name,tab===id?'active':'');b.setAttribute('aria-pressed',String(tab===id));b.onclick=()=>{tab=id;renderDetail();panel.querySelector<HTMLButtonElement>('.tabs .active')?.focus();};tabs.append(b);}panel.append(tabs);const body=el('div',undefined,'detail-body');panel.append(body);
  if(tab==='overview'){body.append(el('div','执行结论','section-label'),el('div',c.message??(c.status==='passed'?'该用例已完成，执行器的全部场景断言成立。':c.status==='running'?'流程正在执行，下方展示已观察到的阶段证据。':c.status==='pending'?'尚未执行。可以点击“运行此用例”，或勾选后批量运行。':'当前条件不满足该用例的执行要求。'),'alert '+(c.status==='passed'?'good':c.status==='pending'||c.status==='skipped'||c.status==='running'?'neutral':'')));
  if(d){body.append(el('div','测试定义 / 预期','section-label'));const dl=el('dl',undefined,'kv');for(const[k,v]of [['场景动作',d.action],['请求方法',d.path?`${d.method??'GET'} ${d.path}`:'多步骤行为场景'],['预期结果',d.status?`HTTP ${d.status}`:'最终反馈、终态与场景行为断言']]){dl.append(el('dt',k),el('dd',v));}body.append(dl);if(d.steps){const steps=el('ol',undefined,'workflow-steps');for(const step of d.steps)steps.append(el('li',step));body.append(steps);}if(d.body||d.raw)body.append(code('声明的请求模板',d.raw??d.body));}
  for(const e of c.evidence.filter(e=>e.kind==='workflow-step')){const card=el('div',String(e.title),'step-card');if(e.timestamp)card.append(el('small',new Date(Number(e.timestamp)).toLocaleTimeString('zh-CN')));body.append(card);if(e.text)body.append(code('阶段反馈',e.text));if(e.response)body.append(code('控制响应',e.response));if(e.awaiting)body.append(code('计划 / 工具等待内容',e.awaiting));if(e.request)body.append(code('本阶段输入',e.request));}
@@ -56,3 +98,6 @@ $('select-all').onclick=()=>{for(const c of results().filter(c=>group==='all'||c
 void(async()=>{try{definitions=await api('/api/cases') as Definition[];await refresh();}catch(e){notice(String(e));}})();
 
 $('settings').onclick=()=>{pendingRun=undefined;$('save-settings').textContent='应用设置';settings.returnValue='';settings.showModal();};settings.addEventListener('close',()=>{if(settings.returnValue==='save'&&pendingRun){const ids=pendingRun;pendingRun=undefined;void start(ids);}else pendingRun=undefined;});
+
+const appearance = document.getElementById("appearance-controls");
+if (appearance) mountAppearance(appearance, "neutral", "chat-validator-theme");

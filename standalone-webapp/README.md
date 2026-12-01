@@ -1,90 +1,47 @@
-# 独立审阅助手
+# 审阅工作台
 
-应用通过 Backend 调用独立 Go Agent Platform，由包内 Agent、Skill 与 Connector 审阅输入。Nginx 提供前端，Node 24 自主运行 Backend，Platform 自主运行。三个服务及用户认证服务使用同一个共用基础镜像，通过不同容器角色隔离；只有 Backend 能连接 Platform。
+把方案、配置和验收说明保存为审阅事项。工作台提供标题搜索、状态筛选、编辑、归档和恢复。包内 Platform Agent 按审阅清单生成四节报告。完成后报告自动随事项保存，并可下载 Markdown。正文更新会把已有报告标为对应上一次提交。再次审阅成功后更新该事项的报告。旧版报告可在侧栏查看和下载。
 
-应用没有 Python、vendor、第三方 npm 依赖或本地镜像制作链。
+同一套前端、Node 业务后端和 Agent 资源可用于 Desktop 独立 WebApp，也可在普通浏览器通过 HTTPS 使用。后端用 Desktop 官方 Bridge SDK 发起同步审阅。宿主负责应用会话和 Platform 访问授权，浏览器只调用应用自己的 /api。
 
-```text
-standalone-webapp/
-├── backend/          Node 审阅、报告与健康 API
-├── frontend/         静态 HTML/CSS/JS
-├── platform/         agents / skills-center / connectors-center / registries / configs
-├── webapp.json       路由、Backend 与认证声明
-├── AGENTS.md         应用开发约定
-├── compose.yml       消费共用镜像的部署配置
-├── test/             应用业务测试
-├── dist/             公共 Platform CLI 生成的 ZIP，忽略提交
-└── .runtime/         用户私有运行目录，忽略提交
-```
+## 构建
 
-ZIP 根直接放 backend/、frontend/、platform/、webapp.json、AGENTS.md。Compose、测试、文档及运行数据不打进包。
+准备 Node 24、zip / unzip、目标 Desktop 源码和 Platform CLI 0.5.70 或更新的兼容版本。进入本目录执行：
 
-## 检查和打包
+    export DESKTOP_REPO=/absolute/path/to/zenmind-desktop
+    export PLATFORM_CLI=/absolute/path/to/agent-platform
+    npm test && npm run build
 
-```sh
-cd /Users/linlay/Project/zenmind/agent-platform-auditor/standalone-webapp
-agent-platform webapp check
-agent-platform webapp pack
-node --test test/*.test.mjs
-```
+同级 Desktop checkout 和 PATH 内的 Platform CLI 可省略对应变量。构建使用 Desktop 的 Manifest、目录和 ZIP 检查器，以及 Platform CLI 的 check / pack。构建产物如下。
 
-默认输出 dist/standalone-auditor-1.0.0.zip。目录输入也支持，将 WEBAPP_SOURCE 指向独立解压目录的绝对路径；不需要再包一层应用名目录。
+| 文件 | 用途 |
+| --- | --- |
+| dist/standalone-auditor-1.1.0-desktop.zip | 导入 Desktop 的 WebApp 管理界面，Desktop 宿主启动应用和自己的 Platform。 |
+| dist/standalone-auditor-1.1.0-website.zip | 在本地用 Compose 启动独立网站。默认无认证，入口绑定本机。 |
+| dist/standalone-auditor-1.1.0-website-sso.zip | 运行下文的 SSO 构建命令生成，用于 HTTPS 网站。 |
 
-## 容器启动
+Desktop 包的 Agent 固定使用 auditor-model。请在 Desktop 为该应用准备的独立 Platform registry 配置同名模型和 Provider，然后从 Desktop 打开应用。Desktop 和网站实例各自维护业务数据与模型配置。
 
-使用已构建的 agent-platform-webapp-base:0.5.47。可选 agent-platform-auditor-fixture:1.0.0 只提供规则演示，不是真实 LLM。镜像由 Platform 工程维护；本应用只消费现成镜像。
+## 本地网站演示
 
-升级旧实例或更改认证模式时，先完整停止服务，再重新准备配置和启动。运行目录保留，命令由部署者执行：
+准备含共享 WebApp Bridge 的 Platform 基础镜像 0.5.70 或兼容版本，以及 agent-platform-auditor-fixture:1.0.0。若本机镜像标签不同，用 WEBAPP_IMAGE 指向已有镜像。演示使用确定性规则模型。
 
-```sh
-cd /Users/linlay/Project/zenmind/agent-platform-auditor/standalone-webapp
-export AUDITOR_UID="$(id -u)" AUDITOR_GID="$(id -g)"
-mkdir -p .runtime
-docker compose --profile demo down
-WEBAPP_UPDATE=true docker compose --profile demo up -d --no-build --force-recreate
-```
+    export AUDITOR_UID="$(id -u)" AUDITOR_GID="$(id -g)"
+    export WEBAPP_RUNTIME="$(pwd)/.runtime"
+    export WEBAPP_PORT=19382 WEBAPP_PUBLIC_ORIGIN=http://127.0.0.1:19382
+    mkdir -p "$WEBAPP_RUNTIME"
+    docker compose --profile demo up -d --wait --no-build
 
-然后直接访问 http://127.0.0.1:19382 。当前 authentication.mode 为 none，无需 ticket 或登录辅助脚本。主机不再开放 Platform 的 19381 端口。
+用浏览器访问 http://127.0.0.1:19382/，新建事项、载入示例、点击开始审阅。确认报告有“审阅结论、发现、修改建议、验收清单”四节。下载 Markdown，刷新页面确认可回读，再重启 Backend 后复查。新事项和报告写在 webapp-data/review-items.json，旧历史保留在 webapp-data/reports.json。默认按单个业务 Backend 实例部署。
 
-普通重启使用同一个 ZIP，省略 WEBAPP_UPDATE=true。使用真实模型时不启用 --profile demo，并在 .runtime/registries 中配置真实 Provider/Model。默认测试模型是显式规则响应，经过 Backend→Platform→模型接口，但不能当作真实 AI 审核效果。
+## HTTPS 网站部署
 
-## 运行目录
+1. 生成网站 SSO 包。这里使用 corp 作为 OIDC 配置引用。
 
-```text
-.runtime/
-├── app/                    安装后的五根应用包
-├── agents/                 Platform 实际读取的包内 Agent
-├── skills-center/
-├── connectors-center/
-├── registries/             实例模型配置，包默认只补缺
-├── config/
-│   ├── platform/           实例 Platform 配置
-│   └── auth.json           SSO 私有身份源配置（none 不需要）
-├── chats/                  对话 JSONL、会话数据库及聊天产物
-├── webapp-data/reports.json 报告历史，按用户最多 20 份
-├── logs/                   platform.log / backend.log / nginx-*.log
-├── host/                   生成的各角色配置和私钥；不能公开整个目录
-├── .state/platform/        Platform 私有状态
-├── platform-runtime/       其余 Platform 派生运行数据
-└── run/installation.json   包摘要、应用身份与认证模式
-```
+       npm run build -- --sso corp
 
-宿主上仍能在一个 .runtime/ 内查看全部数据，容器分别挂载所需子目录。Nginx 只读取 frontend/、公开 bootstrap 和生成的路由；Backend 只读取 backend/、本角色服务凭据和业务数据；auth 只读取本角色身份源配置。
+2. 在部署实例的私有目录中创建 config/auth.json。顶层键为 corp，对象配置 issuer、clientId、按需提供 clientSecret，以及网站的 HTTPS publicOrigin。在身份提供方注册同域的 /__auth/callback。使用实例私有 registries/models/auditor-model.yml 和 registries/providers/ 配置真实模型，可参考源码中的 example 文件。
+3. 将 WEBAPP_SOURCE 指向生成的 website-sso.zip，WEBAPP_RUNTIME 指向该部署的持久目录，WEBAPP_PUBLIC_ORIGIN 设为完整 HTTPS 域名（无尾部路径）。执行 docker compose up -d --wait --no-build，省略 demo profile。
+4. 在同一台服务器配置 HTTPS 反向代理，代理到 Compose 暴露的 127.0.0.1:19382，保留 Host、请求体和 Origin，读取超时应覆盖审阅请求。用两个 OIDC 用户分别新建事项，核对对方的列表与详情均不可见，再运行真实模型验收。公开访问仅通过 HTTPS 入口。
 
-包升级保留实例 registries、config 与聊天，不覆盖已存在的模型配置。新包未声明的历史资源不会自动删除。准备过程失败时公共入口保持停止，修复后重新执行。
-
-## 认证与接口
-
-none、sso（OIDC）、custom 由 webapp.json 的 authentication 声明。SSO 的 providerRef 指向 .runtime/config/auth.json 中的部署配置，真实 issuer、clientId、clientSecret 与 HTTPS publicOrigin 不进入 ZIP。custom 由业务 Backend 提供 checkPath、登录和 CSRF；当前示例没有实现 custom 登录业务。
-
-前端公共宿主接口只有 /__webapp/bootstrap.json 与 /__webapp/client.js；SSO 才启用 /__auth/login、callback、me、csrf、logout。/__internal 与 /__desktop 在 Nginx 对外入口返回 404。业务 /api 只代理本应用 Backend，无法转发 Platform API。
-
-SSO/none 下业务 Backend 无需实现用户登录，但仍通过宿主注入的短期服务 token 调用私有 Platform。SSO 报告按宿主提供的稳定用户标识隔离；none 报告为本实例共享数据。
-
-```sh
-tail -f .runtime/logs/platform.log
-docker compose logs --tail=100 platform backend auth webapp
-docker compose --profile demo down
-```
-
-真实 OIDC 身份源和真实模型的验收需要对应部署配置；协议单元测试使用模拟身份源。
+升级既有实例前备份 WEBAPP_RUNTIME，保留原 Compose 项目名，完整停止各角色后用 WEBAPP_UPDATE=true 重新启动。包升级保留私有配置、聊天及业务数据。测试时选独立项目名和临时运行目录。

@@ -2,16 +2,17 @@
 
 ## 1. 项目概览
 
-独立 TypeScript strict CLI 与本地交互工作台，通过运行中 Platform 的公开 HTTP/SSE API 验证交互。61 个真实集成场景见 `cases/platform.json`。执行器离线测试与真实平台验证命令分离；没有 WS 客户端。
+独立 TypeScript strict CLI 与本地交互工作台，通过运行中 Platform 的公开 HTTP/SSE API 及 WebSocket 验证交互。61 个 HTTP/SSE 集成场景见 `cases/platform.json`。执行器离线测试与真实平台验证命令分离。WS 单轮验证单独执行。
 
 ## 2. 技术栈
 
-Node.js ≥ 20、TypeScript strict、原生 fetch / Web Streams / AbortSignal、Vitest。运行期无第三方依赖；本项目独立维护 npm 清单、锁文件和依赖目录。
+Node.js ≥ 20、TypeScript strict、原生 fetch / Web Streams / AbortSignal、Vitest。WS 客户端使用 ws；本项目独立维护 npm 清单、锁文件和依赖目录。
 
 ## 3. 架构设计
 
-- `src/platform/`：Bearer 文件即时读取、HTTP envelope、超时、SSE UTF-8/帧解码和终态断言。
+- `src/platform/`：Bearer 文件即时读取、HTTP envelope、超时、SSE UTF-8/帧解码和终态断言。ws-turn.ts 负责主聊天 WS 握手、请求、流关联和正文验证。
 - `src/scenarios/runner.ts`：场景调度、Native 目标发现、fixture、多轮关联、Mailbox 等待、出错中断、清理。
+- `src/scenarios/ws-chat.ts` 与 `src/ws-cli.ts`：单轮 WS 验证、脱敏进度、凭据预检和会话清理。
 - `src/scenarios/workflows.ts`：多轮流程状态编排、异步 SSE 内的控制操作、计划版本、原 Run 与新 Run 断言、进度证据与收尾。
 - `src/reporting/`：脱敏、JSON/Markdown 报告、退出码。
 - `src/cases.ts`：声明清单加载、唯一 ID 校验、按 ID/组选择。
@@ -52,4 +53,4 @@ chat-validator/
 
 ## 9. 已知约束
 
-真实模型存在波动和用量；要求 tool.result 只能证明发生工具结果，不能单独证明文件访问符合预期，X01 同时验证未提供给模型的预置内容。已覆盖 Planning、question submit、steer、取消后续跑；未覆盖真实 WS、任意 Shell 进程暂停、TEAM 编排、KBX 检索、BOT 主聊天调度/分身回信。超时与停止按 README 处理；强制终止进程无法保证清理。真实平台结果以各次生成的报告为准，认证不通过不得声称完成真实对话覆盖。
+真实模型存在波动和用量；要求 tool.result 只能证明发生工具结果，不能单独证明文件访问符合预期，X01 同时验证未提供给模型的预置内容。已覆盖 Planning、question submit、steer、取消后续跑；WS 认证验收需在本机通过工作台或 `npm run validate:ws` 单独执行。未覆盖任意 Shell 进程暂停、TEAM 编排、KBX 检索、BOT 主聊天调度/分身回信。超时与停止按 README 处理；强制终止进程无法保证清理。真实平台结果以各次生成的报告为准，认证不通过不得声称完成真实对话覆盖。

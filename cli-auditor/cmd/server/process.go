@@ -198,7 +198,7 @@ func (s *server) execute(ctx context.Context, _ audit.Binary, target audit.Targe
 		o.Process.DurationMS = time.Since(start).Milliseconds()
 		audit.Observe(&o, step)
 		if step.Readback && o.Identity.ChatID != "" && o.Identity.RunID != "" {
-			o.Readback = readLocalRun(target.RuntimeDir, o.Identity)
+			o.Readback = readLocalRun(target.RuntimeDir, o.Identity, s.redactionKey)
 		}
 		o.Checks = audit.Evaluate(o, step.Checks)
 	}()
@@ -261,7 +261,7 @@ func (s *server) execute(ctx context.Context, _ audit.Binary, target audit.Targe
 	case <-limit.C:
 		err = interrupt(cmd, wait, &o.Process)
 	}
-	o.Process.Stdout, o.Process.Stderr = stdout.channel(""), stderr.channel("")
+	o.Process.Stdout, o.Process.Stderr = stdout.channel(s.redactionKey), stderr.channel(s.redactionKey)
 	if err == nil {
 		code := 0
 		o.Process.Exit = &code

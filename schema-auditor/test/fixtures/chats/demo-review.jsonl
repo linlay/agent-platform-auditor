@@ -1,0 +1,2 @@
+{"_type":"query","chatId":"demo-review","runId":"run-review","updatedAt":1780100000000,"liveSeq":1,"query":{"message":"检查缺少时间的记录"}}
+{"_type":"query","chatId":"demo-review","runId":"run-review","liveSeq":2,"query":{"message":"这条记录故意省略 updatedAt"}}

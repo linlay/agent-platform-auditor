@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-Platform Auditor 是一个纯前端的本地单页 Web 应用（SPA），用于审计 **ZenMind AI 聊天平台**的日志数据。支持 JSONL、SSE、WebSocket Frame（含 HAR 抓包格式）、Live Events 等多种日志格式的自动识别、JSON Schema 结构校验和跨记录规则审计，帮助开发者快速发现数据一致性问题。
+Schema Auditor 是一个本地工作台，通过本机 Node 服务从指定的 Agent Platform `chats` 目录读取主会话 JSONL，按会话执行 JSON Schema 校验和跨记录规则审计。
 
 ## 技术栈
 
@@ -10,16 +10,16 @@ Platform Auditor 是一个纯前端的本地单页 Web 应用（SPA），用于�
 |------|------|
 | 框架 | React 18（函数组件 + Hooks） |
 | 语言 | TypeScript 5（strict 模式） |
-| 构建 | Vite 5，端口 8000，HMR |
+| 构建 | Vite 5，端口 5182，HMR |
 | Schema 校验 | AJV 8（JSON Schema draft-07） |
 | 测试 | Vitest 2 + jsdom |
-| 样式 | 纯 CSS（浅色/深色主题），无第三方 UI 库 |
+| 样式 | 纯 CSS（米黄色纸质主题），无第三方 UI 库 |
 | 包管理 | npm |
 
 ## 项目结构
 
 ```
-platform-auditor/
+schema-auditor/
 ├── index.html                       # SPA 入口 HTML
 ├── package.json                     # 依赖和 scripts
 ├── tsconfig.json                    # TypeScript 配置
@@ -27,7 +27,7 @@ platform-auditor/
 ├── public/schemas/                  # 运行时通过 fetch 加载的 Schema 文件
 │   ├── manifest.json                # Schema 注册清单（格式/类型/Schema 映射）
 │   ├── common/common.schema.json    # 公共 schema 片段（usage/contextWindow/estimatedCost 等）
-│   ├── jsonl/                       # JSONL 各 _type 的 Schema（11 种）
+│   ├── jsonl/                       # JSONL 各 _type 的 Schema（14 种）
 │   │   ├── query.schema.json
 │   │   ├── react.schema.json
 │   │   ├── react-tool.schema.json
@@ -46,11 +46,14 @@ platform-auditor/
 │   │   ├── push.schema.json
 │   │   └── error.schema.json
 │   └── rules/jsonl-rules.json       # JSONL 审计规则定义（纯配置，无需改代码）
+├── server/                          # 本机目录 API、流式检索及读取
 ├── src/
 │   ├── main.tsx                     # React 入口
 │   ├── App.tsx                      # 根组件（状态管理 + 布局组合）
-│   ├── styles.css                   # 全局样式（含浅色/深色主题变量）
+│   ├── styles.css                   # 全局样式（含米黄色纸质主题变量）
+│   ├── workers/                     # 单会话审计线程
 │   ├── domain/                      # 核心领域逻辑（纯 TS，无 UI 依赖）
+│   │   ├── chatDirectory.ts         # 主日志发现、元数据提取、正文搜索与排序
 │   │   ├── types.ts                 # 所有类型定义
 │   │   ├── parsers.ts               # 格式检测 + 解析器（JSONL/SSE/WS/LiveEvents）
 │   │   ├── auditor.ts               # 审计主流程 + 时间线构建 + 摘要统计
@@ -61,8 +64,9 @@ platform-auditor/
 │   │   ├── schema.ts                # 硬编码常量（类型列表、event 类型、payload schema）
 │   │   └── auditor.test.ts          # 核心逻辑测试（~600 行，覆盖所有路径）
 │   └── components/                  # UI 组件（纯展示 + 事件回调）
-│       ├── TopBar.tsx               # 顶部工具栏（格式标签/过滤/搜索/严格度切换）
-│       ├── InputPanel.tsx           # 日志输入区（粘贴/文件/示例加载）
+│       ├── TopBar.tsx               # 紧凑应用标题栏
+│       ├── InputPanel.tsx           # 本机路径输入
+│       ├── ChatReview.tsx           # 当前会话的审计生命周期与面板
 │       ├── OverviewPanel.tsx        # 统计概览（记录数、错误/警告/提示计数）
 │       ├── IssuesPanel.tsx          # 问题面板（按严重度过滤 + 搜索）
 │       ├── TimelinePanel.tsx        # 时间线（按时间排序，点击选中）
@@ -82,14 +86,11 @@ platform-auditor/
 ### 数据流
 
 ```
-用户输入（粘贴/文件/示例）
-  → parsers.ts: detectMode() 自动识别格式
-  → parsers.ts: parseInput() 解析为 ParsedRecord[]
-  → auditor.ts: auditRecords() 执行审计
-      ├── schemaValidator.ts: validateJsonl() / validateWs() 单记录 Schema 校验
-      ├── auditor.ts: auditSSERecord() / auditLiveEventRecord() 内置规则
-      └── rulesEngine.ts: evaluateJsonl() 可配置规则引擎
-  → App.tsx: 渲染 TimelinePanel + IssuesPanel + DetailTabs
+输入本机 chats 路径 → 筛出直属 <chatId>.jsonl
+  → localDirectory.ts 从磁盘提取摘要并按需检索正文，返回列表页
+  → 用户选择会话
+  → audit.worker.ts 读取当前文件，按 JSONL 解析并执行 auditRecords()
+  → ChatReview.tsx 展示概览、问题、时间线和记录详情
 ```
 
 ### 关键设计决策
@@ -98,27 +99,21 @@ platform-auditor/
 
 2. **Schema 运行时加载**：`public/schemas/` 通过 `fetch` 在运行时加载，不由 Vite 打包。这要求应用通过 HTTP 服务运行，不能直接双击 `dist/index.html`。`manifest.json` 定义了格式→类型→Schema 文件的映射。
 
-3. **三级严格度**：
-   - `balanced`（默认）：未知字段 = warning，缺失必需字段 = error
-   - `strict`：未知字段也视为 error
-   - `exploratory`：忽略未知字段，仅校验核心必需字段
+3. **JSONL 审计**：对每个会话执行全部 Schema 校验和跨记录规则，问题按规则定义的严重度展示。
 
 4. **规则引擎可配置**：JSONL 审计规则定义在 `public/schemas/rules/jsonl-rules.json` 中，支持 `recordRules`（单记录规则）和 `crossRecordRules`（跨记录规则，如 liveSeq 递增/去重）。规则 ops：`sumEquals`、`lessThanOrEqual`、`forbiddenAny`、`legacyStep`、`liveSeqByRun`、`reactToolSeqMatchesPreviousReact`。
 
-5. **格式自动识别**：`detectMode()` 基于启发式规则（检查 `_type` 字段、`_webSocketMessages`、`frame` 字段、SSE `event:`/`data:` 前缀、`seq`+`type`+`timestamp` 组合）。
+5. **会话隔离**：更换目录时销毁旧索引，切换会话时销毁旧审计线程，目录摘要和命中 ID 存在本机服务内存，浏览器仅加载当前会话。
 
 ### 支持的类型
 
 - **JSONL**：`_type` 字段区分，支持 `query`、`react`、`react-tool`、`plan-execute`、`submit`、`planning`、`event`、`steer`、`system`、`compact`（压缩审计）、`step`（旧格式）
-- **WebSocket**：`frame` 字段区分，支持 `request`、`response`、`stream`、`push`、`error`
-- **SSE**：标准 SSE 文本 + `[DONE]` 终止标记
-- **Live Events**：每行一个 JSON 对象，含 `type`/`seq`/`timestamp`
 
 ## 开发命令
 
 ```bash
 npm install          # 安装依赖
-npm run dev          # 启动开发服务器（http://localhost:8000，HMR）
+npm run dev          # 启动开发服务器（http://127.0.0.1:5182，HMR）
 npm run build        # 类型检查（tsc --noEmit）+ 生产构建（vite build）→ dist/
 npm test             # 运行全量 Vitest 测试（单次）
 npx vitest           # watch 模式
@@ -129,6 +124,7 @@ npx vitest           # watch 模式
 - **TypeScript strict 模式**，所有新代码必须有完整类型标注
 - **无 any 类型**（除显式标注的 escape hatch）
 - **领域逻辑不引入 React**，写在 `src/domain/` 下
+- 每条新增 Schema 或审计规则先列明适用类型、判定依据和正反例，经维护者逐条同意后加入。
 - **新增 JSONL 类型流程**：
   1. 在 `public/schemas/jsonl/` 创建 schema 文件（定义 `$id` 和字段约束）
   2. 在 `public/schemas/manifest.json` 的 `formats.jsonl.schemas` 中注册
@@ -140,19 +136,7 @@ npx vitest           # watch 模式
 
 ## 部署
 
-构建产物在 `dist/`，部署到任意静态文件服务器即可。Schema 通过相对路径 `schemas/` 加载，无需额外 CORS 配置。
-
-Nginx 示例：
-```nginx
-server {
-    listen 80;
-    server_name auditor.example.com;
-    root /var/www/platform-auditor/dist;
-    index index.html;
-    location / { try_files $uri $uri/ /index.html; }
-    location /schemas/ { try_files $uri =404; }
-}
-```
+构建后在本项目目录运行 `npm run preview`，通过 127.0.0.1:5182 提供工作台页面和本地目录 API。
 
 ## 注意事项
 

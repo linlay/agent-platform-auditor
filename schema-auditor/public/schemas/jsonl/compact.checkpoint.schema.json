@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://zenmind.local/platform-auditor/schemas/jsonl/compact.checkpoint.schema.json",
+  "type": "object",
+  "required": [
+    "_type",
+    "chatId",
+    "compactId",
+    "updatedAt",
+    "compactionUsage"
+  ],
+  "properties": {
+    "_type": {
+      "const": "compact.checkpoint"
+    },
+    "_compact": {
+      "$ref": "https://zenmind.local/platform-auditor/schemas/common/common.schema.json#/definitions/compactMarker"
+    },
+    "chatId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compactId": {
+      "$ref": "https://zenmind.local/platform-auditor/schemas/common/common.schema.json#/definitions/compactId"
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 1000000000000,
+      "maximum": 9007199254740991
+    },
+    "previousCompactId": {
+      "type": "string"
+    },
+    "trigger": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "coveredThroughLine": {
+      "type": "integer"
+    },
+    "estimatedTokens": {
+      "type": "integer"
+    },
+    "currentTokens": {
+      "type": "integer"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "requestId": {
+      "type": "string"
+    },
+    "cycleId": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "summarySource": {
+      "type": "string"
+    },
+    "cycleComplete": {
+      "type": "boolean"
+    },
+    "liveSeq": {
+      "$ref": "https://zenmind.local/platform-auditor/schemas/common/common.schema.json#/definitions/positiveInteger"
+    },
+    "compactionUsage": {
+      "type": "object"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

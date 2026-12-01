@@ -9,6 +9,7 @@ import (
 const SchemaVersion = 1
 
 type Suite struct {
+	Category    string `json:"category,omitempty"`
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
@@ -146,17 +147,18 @@ type Binary struct {
 }
 
 type Target struct {
-	ID         string `json:"id"`
-	Label      string `json:"label"`
-	URL        string `json:"-"`
-	Endpoint   string `json:"endpoint,omitempty"`
-	TokenEnv   string `json:"credentialSource,omitempty"`
-	Agent      string `json:"agent,omitempty"`
-	Version    string `json:"version,omitempty"`
-	Available  bool   `json:"available"`
-	RuntimeDir string `json:"runtimeDir,omitempty"`
-	Mode       string `json:"mode,omitempty"`
-	Error      string `json:"error,omitempty"`
+	ProviderModel string `json:"providerModel,omitempty"`
+	ID            string `json:"id"`
+	Label         string `json:"label"`
+	URL           string `json:"-"`
+	Endpoint      string `json:"endpoint,omitempty"`
+	TokenEnv      string `json:"credentialSource,omitempty"`
+	Agent         string `json:"agent,omitempty"`
+	Version       string `json:"version,omitempty"`
+	Available     bool   `json:"available"`
+	RuntimeDir    string `json:"runtimeDir,omitempty"`
+	Mode          string `json:"mode,omitempty"`
+	Error         string `json:"error,omitempty"`
 }
 
 type Run struct {

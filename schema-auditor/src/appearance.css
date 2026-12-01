@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light;
+  --appearance-on-accent: #fff;
+  --appearance-page: #f3ede1;
+  --appearance-surface: #fcf8f1;
+  --appearance-subtle: #eee6d7;
+  --appearance-chrome: #f2e8d8;
+  --appearance-border: #d9ccbb;
+  --appearance-line: #ac9c87;
+  --appearance-ink: #342b25;
+  --appearance-muted: #625547;
+  --appearance-accent: #694c36;
+  --appearance-accent-hover: #553928;
+  --appearance-selected: #ebdbc6;
+  --appearance-marker: var(--appearance-accent);
+  --appearance-grain: rgb(102 74 48 / 14%);
+}
+
+:root {
+  --appearance-paper:
+    radial-gradient(ellipse 1px .6px at 8px 9px, var(--appearance-grain) 60%, transparent),
+    radial-gradient(ellipse .7px .6px at 2px 3px, var(--appearance-grain) 60%, transparent),
+    radial-gradient(ellipse 1.7px .45px at 5px 12px, var(--appearance-grain) 55%, transparent);
+}
+
+body {
+  background-image: var(--appearance-paper);
+  background-size: 17px 19px, 11px 13px, 23px 29px;
+  background-attachment: fixed;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 4px; background: transparent; }
+.is-scrolling::-webkit-scrollbar-thumb { background: var(--appearance-muted); }
+
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .is-scrolling { scrollbar-color: var(--appearance-muted) transparent; }
+}

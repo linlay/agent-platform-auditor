@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Catalog Lock Auditor · 文件锁诊断与 A/B 基准台</title>
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/appearance.css">
 </head>
 <body>
   <div class="app-shell">
@@ -25,7 +26,7 @@
       <div class="nav-section">
         <div class="section-label">工作区</div>
         <nav class="nav-list" aria-label="主导航">
-          <button type="button" class="nav-btn is-active" data-tab="compare">
+          <button type="button" class="nav-btn is-active" data-tab="compare" aria-current="page">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 4h10M3 8h6M3 12h10" />
             </svg>
@@ -42,18 +43,18 @@
       </div>
 
       <div class="history-section">
-        <div class="history-header">
-          <div class="section-label">历史对照</div>
-          <button type="button" id="btn-new-compare" class="btn-new-compare" title="清空当前历史结果，配置并新建一次 A/B 对照">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path d="M8 3.2v9.6M3.2 8h9.6" />
-            </svg>
-            <span>新建</span>
-          </button>
-        </div>
-        <div id="history-list" class="history-list">
-          <div class="empty-hint">暂无历史记录</div>
-        </div>
+        <details id="history-disclosure" open>
+          <summary class="section-label">历史对照</summary>
+          <div id="history-list" class="history-list">
+            <div class="empty-hint">暂无历史记录</div>
+          </div>
+        </details>
+        <button type="button" id="btn-new-compare" class="btn-new-compare" title="配置并新建一次 A/B 对照">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M8 3.2v9.6M3.2 8h9.6" />
+          </svg>
+          <span>新建</span>
+        </button>
       </div>
     </aside>
 
@@ -74,6 +75,7 @@
         </div>
 
         <div class="topbar-actions">
+          <span id="appearance-controls" class="appearance-controls"></span>
           <button type="button" id="btn-toggle-logs" class="btn btn-subtle">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
@@ -99,7 +101,8 @@
       </header>
 
       <section id="view-compare" class="view-body">
-        <section id="target-build-panel" class="surface config-strip">
+        <details id="target-build-panel" class="surface config-strip" open>
+          <summary>Watcher 与 Polling 版本</summary>
           <div class="branch-bar">
             <div class="branch-field is-watcher">
               <div class="ref-combobox">
@@ -153,7 +156,7 @@
             </div>
           </div>
           <div id="target-meta" class="config-footnote is-hidden"></div>
-        </section>
+        </details>
 
         <details id="advanced-drawer" class="surface param-strip">
           <summary id="advanced-summary" class="param-summary">
@@ -219,7 +222,7 @@
             <div class="verdict-main">
               <span id="verdict-dot" class="status-dot dot-neutral" aria-hidden="true"></span>
               <div class="verdict-copy">
-                <h2 id="verdict-title" class="verdict-title">等待执行</h2>
+                <h2 id="verdict-title" class="verdict-title" aria-live="polite">等待执行</h2>
                 <span id="verdict-meta" class="verdict-meta"></span>
               </div>
             </div>
@@ -233,11 +236,10 @@
             <header class="panel-header">
               <div>
                 <h2>场景对照矩阵</h2>
-                <p class="panel-sub">选择任意场景，在右侧查看分步状态与进程日志</p>
               </div>
               <span id="matrix-meta" class="panel-meta"></span>
             </header>
-            <div class="table-wrap">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="场景对照矩阵">
               <table class="data-table">
                 <thead>
                   <tr>

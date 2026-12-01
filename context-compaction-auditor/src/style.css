@@ -154,9 +154,7 @@ main { width: min(100%, 1664px); margin: 0 auto; padding: 12px; display: grid; g
 .section-line h2 { display: flex; gap: 6px; align-items: center; min-width: 0; }
 .section-line h2 svg, .inspect-label svg { color: var(--primary-strong); flex: none; }
 .work-grid { display: grid; grid-template-columns: minmax(372px, .88fr) minmax(0, 1.12fr); gap: 12px; align-items: start; }
-.case-bar, .filters { padding: 12px; }
-.case-bar { padding-bottom: 0; }
-.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 12px; }
 .search { position: relative; display: flex; align-items: center; max-width: 100%; }
 .search svg { position: absolute; left: 10px; pointer-events: none; color: var(--muted); }
 .search input { width: 240px; padding-left: 32px; }
@@ -304,3 +302,66 @@ summary { cursor: pointer; min-height: 28px; padding: 4px 0; }
 .criteria-panel > p { margin-bottom: 8px; }
 .criterion { min-width: 0; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .criterion button { margin-top: 4px; }
+
+
+:root[data-background]:not([data-background="glass"]) {
+  --page: var(--appearance-page);
+  --surface: var(--appearance-surface);
+  --top: var(--appearance-chrome);
+  --field: var(--appearance-surface);
+  --field-hover: var(--appearance-subtle);
+  --border: var(--appearance-border);
+  --border-soft: var(--appearance-border);
+  --border-control: var(--appearance-line);
+  --text: var(--appearance-ink);
+  --muted: var(--appearance-muted);
+  --primary: var(--appearance-accent);
+  --primary-strong: var(--appearance-accent);
+  --primary-soft: var(--appearance-selected);
+  --primary-hover: var(--appearance-selected);
+  --neutral: var(--appearance-subtle);
+  --hover: var(--appearance-subtle);
+  --current: var(--appearance-selected);
+  --code: var(--appearance-subtle);
+  --raw: var(--appearance-surface);
+  --shadow: none;
+}
+
+:root:not([data-background="glass"]) :is(body, .app)::before,
+:root:not([data-background="glass"]) body::after { content: none; }
+:root[data-background="neutral"] .main-nav button[aria-current] { box-shadow: inset 0 -2px var(--appearance-marker); }
+.panel { background: var(--appearance-surface); backdrop-filter: none; }
+.page-title { min-height: 40px; padding: 0; }
+.page-title h1 { font-size: 16px; line-height: 22px; }
+.page-title > div:has(h1) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.page-title p { margin: 0; }
+.metrics { padding-block: 3px; gap: 4px 12px; border-block: 1px solid var(--border); }
+.metrics .metric { display: flex; flex-wrap: nowrap; padding: 0 6px; gap: 6px; min-height: 34px; border: 0; background: transparent; box-shadow: none; }
+.metric > div:last-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.metric-icon { width: 26px; height: 26px; }
+.metric strong { font-size: 16px; line-height: 20px; }
+.topbar { min-height: 40px; }
+.filters .search { flex: 1 1 170px; }
+.filters .search input { width: 100%; }
+.table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.table-foot { padding-block: 4px; }
+th { border-bottom: 1px solid var(--border-control); }
+.case-name + small { overflow-wrap: anywhere; }
+@media (min-width: 1024px) and (min-height: 650px) {
+  .app:has(.work-grid) { height: 100dvh; display: flex; flex-direction: column; }
+  .app:has(.work-grid) > main {
+    flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-block: 8px;
+  }
+  .work-grid { flex: 1; min-height: 330px; align-items: stretch; }
+  .work-grid > :is(.cases, .inspector) { display: flex; flex-direction: column; min-height: 0; }
+  .work-grid :is(.cases .table-scroll, .inspect-body) { flex: 1 1 0; min-height: 0; max-height: none; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .top-right { flex-wrap: wrap; }
+  .top-right .appearance-controls select { font-size: inherit; padding-inline: 6px; }
+  .metrics .metric { min-height: 40px; }
+}
+@media (max-width: 360px) {
+  .brand .brand-icon { display: none; }
+  .brand { font-size: 12px; }
+}

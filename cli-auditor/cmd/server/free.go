@@ -12,6 +12,7 @@ import (
 )
 
 type freeInput struct {
+	Provider                                                                                                     *providerInput
 	OperationID, TargetID                                                                                        string
 	ConfirmInstance, Draft                                                                                       bool
 	Command, Resource, Action                                                                                    string
@@ -45,7 +46,11 @@ func (s *server) free(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, c)
 		return
 	}
-	s.start(w, audit.Option{Operation: input.OperationID, SuiteID: "free", Title: c.Title, Cases: []audit.Case{c}, Binary: s.binary, Target: t})
+	if input.Provider != nil && input.Command == "catalog" {
+		problem(w, fmt.Errorf("目录命令使用本地工作区"))
+		return
+	}
+	s.startConfigured(w, audit.Option{Operation: input.OperationID, SuiteID: "free", Title: c.Title, Cases: []audit.Case{c}, Binary: s.binary, Target: t}, input.Provider)
 }
 
 func (f freeInput) definition(t audit.Target) (audit.Case, error) {
