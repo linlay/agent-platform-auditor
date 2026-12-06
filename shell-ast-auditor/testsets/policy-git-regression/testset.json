@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "policy-git-regression",
+  "title": "Git 工作区审批回归",
+  "version": "2",
+  "description": "六组历史 Ask、一次拆分后的自动批准、两条工作区命令和三条权限对照。",
+  "files": [
+    "git.jsonl"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "policy-workspace-sequences",
+  "title": "Bash 工作区串行命令审批回归",
+  "version": "1",
+  "description": "六条 agent-webclient 命令覆盖 Jest、npm、Git 状态和本机只读诊断。",
+  "files": [
+    "bash.jsonl"
+  ]
+}
