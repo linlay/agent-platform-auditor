@@ -1,6 +1,6 @@
 # 核心测试
 
-166 条 Windows PowerShell 5.1、PowerShell 7.6 与 CMD/Batch 用例，含 29 组 Host 审查命令的双版本解析覆盖。Windows 原生验证待完成。
+171 条 Windows PowerShell 5.1、PowerShell 7.6 与 CMD/Batch 用例，包含 Node/Jest 单条调用与条件串行的解析对照。Windows 原生验证待完成。
 
 本文件由 `npm run catalog` 生成，修改命令请编辑同目录 JSONL，不手工维护此目录。
 
@@ -548,7 +548,7 @@ windows · powershell · windows-powershell-5.1 · 预期 invalid
 $x ?? "default"
 ```
 
-## powershell-host-review.jsonl · 58 条
+## powershell-host-review.jsonl · 63 条
 
 ### powershell.host-review.env-name-filter.ps51
 
@@ -1013,6 +1013,54 @@ windows · powershell · pwsh-7.6 · 预期 valid
 ```text
 python.exe -c $code
 ```
+
+### powershell.host-review.node-jest.ps51
+
+windows · powershell · windows-powershell-5.1 · 预期 valid
+
+```text
+node ./node_modules/jest/bin/jest.js --passWithNoTests --watchman=false src/features/composer/components/ComposerInput.holdToSpeak.test.tsx
+```
+
+精确命令参数预期：`[["node","./node_modules/jest/bin/jest.js","--passWithNoTests","--watchman=false","src/features/composer/components/ComposerInput.holdToSpeak.test.tsx"]]`
+
+### powershell.host-review.node-jest.ps76
+
+windows · powershell · pwsh-7.6 · 预期 valid
+
+```text
+node ./node_modules/jest/bin/jest.js --passWithNoTests --watchman=false src/features/composer/components/ComposerInput.holdToSpeak.test.tsx
+```
+
+精确命令参数预期：`[["node","./node_modules/jest/bin/jest.js","--passWithNoTests","--watchman=false","src/features/composer/components/ComposerInput.holdToSpeak.test.tsx"]]`
+
+### powershell.host-review.node-jest-and-npm.ps51
+
+windows · powershell · windows-powershell-5.1 · 预期 invalid
+
+```text
+node ./node_modules/jest/bin/jest.js --passWithNoTests --watchman=false src/features/composer/components/ComposerInput.holdToSpeak.test.tsx src/features/composer/components/ComposerInput.test.ts && npm run typecheck
+```
+
+### powershell.host-review.node-jest-and-npm.ps76
+
+windows · powershell · pwsh-7.6 · 预期 valid
+
+```text
+node ./node_modules/jest/bin/jest.js --passWithNoTests --watchman=false src/features/composer/components/ComposerInput.holdToSpeak.test.tsx src/features/composer/components/ComposerInput.test.ts && npm run typecheck
+```
+
+精确命令参数预期：`[["node","./node_modules/jest/bin/jest.js","--passWithNoTests","--watchman=false","src/features/composer/components/ComposerInput.holdToSpeak.test.tsx","src/features/composer/components/ComposerInput.test.ts"],["npm","run","typecheck"]]`
+
+### powershell.host-review.node-jest-last-exit-code.ps51
+
+windows · powershell · windows-powershell-5.1 · 预期 valid
+
+```text
+node ./node_modules/jest/bin/jest.js --passWithNoTests --watchman=false src/features/composer/components/ComposerInput.holdToSpeak.test.tsx src/features/composer/components/ComposerInput.test.ts; if ($LASTEXITCODE -eq 0) { npm run typecheck }
+```
+
+精确命令参数预期：`[["node","./node_modules/jest/bin/jest.js","--passWithNoTests","--watchman=false","src/features/composer/components/ComposerInput.holdToSpeak.test.tsx","src/features/composer/components/ComposerInput.test.ts"],["npm","run","typecheck"]]`
 
 ## cmd.jsonl · 42 条
 

@@ -141,8 +141,8 @@ try {
   const windowsOptions = selector.locator('optgroup[label="Windows"] option');
   await expect(windowsOptions).toHaveCount(7);
   await expect(selector.locator('optgroup[label="macOS / Linux"] option')).toHaveCount(7);
-  await expect(windowsOptions.filter({ hasText: /^PowerShell 5\.1 \(194\)$/ })).toHaveCount(1);
-  await expect(windowsOptions.filter({ hasText: /^PowerShell 7\.6 \(140\)$/ })).toHaveCount(1);
+  await expect(windowsOptions.filter({ hasText: /^PowerShell 5\.1 \(197\)$/ })).toHaveCount(1);
+  await expect(windowsOptions.filter({ hasText: /^PowerShell 7\.6 \(142\)$/ })).toHaveCount(1);
   await expect(windowsOptions.filter({ hasText: /^PowerShell 双版本扩展 \(210\)$/ })).toHaveCount(1);
   assert.ok((await selector.locator("option").allTextContents()).every(title => !/windows|macos/i.test(title)));
   const moreFilters = page.getByLabel("更多筛选条件", { exact: true });

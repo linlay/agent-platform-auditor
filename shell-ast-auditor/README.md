@@ -14,7 +14,7 @@ Go 1.26 API + React/TypeScript strict 的 Shell 解析诊断与回归应用。�
 
 旧 `data/` 已迁移。目录中没有多份同时生效的 cases/corpus/results。
 
-测试集按 **Windows** 与 **macOS / Linux** 分组。Windows 核心集 166 条（PowerShell 124、CMD/Batch 42），[PowerShell 双版本扩展](testsets/powershell-compat/README.md) 210 条，[Windows HTTP 取数审批回归](testsets/policy-http-windows/COMMANDS.md) 20 条，[Windows HITL 命令审批回归](testsets/policy-hitl-windows/README.md) 100 条，[对话实录审批样本](testsets/policy-chat-approval-windows/COMMANDS.md) 70 条，Windows 快速集引用核心集中的 3 条；macOS/Linux 核心集 233 条（Bash、sh、Zsh），分类预审集 9 条，macOS HTTP 取数审批回归 19 条，Bash 审批回归 24 条，[Git 工作区审批回归](testsets/policy-git-regression/README.md) 12 条，npm 全局路径审批回归 11 条，[Bash 工作区串行命令审批回归](testsets/policy-workspace-sequences/README.md) 6 条，SQLite CLI 审批回归 13 条，[macOS 对话实录审批样本](testsets/policy-chat-approval-macos/README.md) 55 条，快速集引用核心集中的 5 条。独立用例共 948 条（其中 PowerShell 524 条，5.1 为 324 条，7.6 为 200 条）。Windows 原生验证待完成。平台与方言、profile 分开；macOS/Linux 公共用例用 platforms 明确复用。原始最初 22 项用户输入仍未取得，不伪造原文。
+测试集按 **Windows** 与 **macOS / Linux** 分组。Windows 核心集 171 条（PowerShell 129、CMD/Batch 42），[PowerShell 双版本扩展](testsets/powershell-compat/README.md) 210 条，[Windows HTTP 取数审批回归](testsets/policy-http-windows/COMMANDS.md) 20 条，[Windows HITL 命令审批回归](testsets/policy-hitl-windows/README.md) 100 条，[对话实录审批样本](testsets/policy-chat-approval-windows/COMMANDS.md) 70 条，Windows 快速集引用核心集中的 3 条；macOS/Linux 核心集 233 条（Bash、sh、Zsh），分类预审集 9 条，macOS HTTP 取数审批回归 19 条，Bash 审批回归 24 条，[Git 工作区审批回归](testsets/policy-git-regression/README.md) 12 条，npm 全局路径审批回归 11 条，[Bash 工作区串行命令审批回归](testsets/policy-workspace-sequences/README.md) 6 条，SQLite CLI 审批回归 13 条，[macOS 对话实录审批样本](testsets/policy-chat-approval-macos/README.md) 55 条，快速集引用核心集中的 5 条。独立用例共 953 条（其中 PowerShell 529 条，5.1 为 327 条，7.6 为 202 条）。Windows 原生验证待完成。平台与方言、profile 分开；macOS/Linux 公共用例用 platforms 明确复用。原始最初 22 项用户输入仍未取得，不伪造原文。
 
 页面提供 18 个测试集，提供“单用例测试 / 整集测试”两种运行方式。支持搜索与平台/profile/标签/预期/状态/grade/已知差异筛选，单条、选中、筛选集合及全量运行，取消后创建新运行重跑。运行和比较会保存，刷新后可重新打开。执行面、执行点及词、重定向、关系、opaque、诊断、原生 CST/树、完整 JSON 与 UTF-8 源码高亮保留。自定义面板为临时解析，需加入测试集文件才成为可重复测试。
 
@@ -142,7 +142,7 @@ macOS/Linux 中有 344 条用例，Windows HTTP 审批回归中有 20 条用例�
 
 这些审批预期依据发布默认策略和对应的 Host 条件编写。前提通常为普通可访问的工作区、cwd 与工作区相同、允许编辑、无已有批准；Git 配置可核验且无外部 helper/活动 hook。sh/Zsh 未验证启动合同按保守规则。程序、目录或配置条件变化以及当前 reviewer 的识别缺口可产生红色差异。
 
-用例有三档预期时，纯语法或只分类显示“未评估审批”。选“评估审批要求”和某档后运行，才比较该档。Windows 的 376 条核心和兼容性用例仅断言解析，详情注明“未设置审批预期”。快速集继承引用用例的预期。旧运行保留当时的用例快照，创建新运行会读取当前版本。
+用例有三档预期时，纯语法或只分类显示“未评估审批”。选“评估审批要求”和某档后运行，才比较该档。Windows 的 381 条核心和兼容性用例仅断言解析，详情注明“未设置审批预期”。快速集继承引用用例的预期。旧运行保留当时的用例快照，创建新运行会读取当前版本。
 
 判断筛选中的“有红点”“解析不符预期”“审批不符预期”均使用独立预期比较结果，需审批或禁止执行本身不再当作测试异常。运行记录保存 `checks.parsing` 与 `checks.approval`，旧 `check` 保留综合结论供批次统计和兼容使用；打开旧记录详情时按其冻结用例和原始报告只读补算两项判断，不改写历史。旧摘要无法安全拆分的失败显示“待重新判断”，不猜测归因。
 
@@ -152,7 +152,7 @@ macOS/Linux 中有 344 条用例，Windows HTTP 审批回归中有 20 条用例�
 
 整集测试一次运行当前测试集的全部用例，筛选只影响显示，不改变执行范围。每次生成批次号，提供报告和逐条明细，不提供单条解析按钮。单用例记录不混入批次选择器。桌面批次卡片为一行。
 
-在 Windows 分组选择 [PowerShell 5.1](testsets/powershell-51/COMMANDS.md)（194 条）或 [PowerShell 7.6](testsets/powershell-76/COMMANDS.md)（140 条），点击“运行整个测试集”即可单独运行相应版本并生成报告。两个入口引用核心和双版本扩展里的现有语法用例。要对照相同输入的两个版本，选择“PowerShell 双版本扩展”。
+在 Windows 分组选择 [PowerShell 5.1](testsets/powershell-51/COMMANDS.md)（197 条）或 [PowerShell 7.6](testsets/powershell-76/COMMANDS.md)（142 条），点击“运行整个测试集”即可单独运行相应版本并生成报告。两个入口引用核心和双版本扩展里的现有语法用例。要对照相同输入的两个版本，选择“PowerShell 双版本扩展”。
 
 顶部提供独立的“自由测试”：直接输入多行命令，选择 Shell/profile、分类或审批模式后点击“解析命令”，也支持 Ctrl/⌘ + Enter。复用目录设置、详情和三种报告导出；输入及上次结果在本页切换测试方式时保留，与测试集的累计结果及整集批次独立。“清空结果”只清除自由测试结果，保留输入。自由输入没有固定测试预期，不会根据实际审批结论推断为测试通过；它调用诊断解析器，不执行命令正文。`npm run test:free` 独立验证此流程。
 

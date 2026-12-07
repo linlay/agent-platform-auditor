@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "powershell-76",
   "title": "PowerShell 7.6",
-  "version": "1",
-  "description": "引用核心测试和双版本扩展中属于 PowerShell 7.6 的 140 条用例，默认运行语法解析，并生成该版本的批次报告。",
+  "version": "2",
+  "description": "引用核心测试和双版本扩展中属于 PowerShell 7.6 的 142 条用例，默认运行语法解析，并生成该版本的批次报告。",
   "files": [],
   "references": [
     {
@@ -27,6 +27,8 @@
         "powershell.host-review.node-check.ps76",
         "powershell.host-review.node-check-explicit.ps76",
         "powershell.host-review.node-check-preload.ps76",
+        "powershell.host-review.node-jest.ps76",
+        "powershell.host-review.node-jest-and-npm.ps76",
         "powershell.host-review.invoke-webrequest-get.ps76",
         "powershell.host-review.invoke-webrequest-head.ps76",
         "powershell.host-review.invoke-webrequest-outfile.ps76",

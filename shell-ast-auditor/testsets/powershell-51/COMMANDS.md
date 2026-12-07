@@ -1,6 +1,6 @@
 # PowerShell 5.1
 
-引用核心测试和双版本扩展中属于 PowerShell 5.1 的 194 条用例，默认运行语法解析，并生成该版本的批次报告。
+引用核心测试和双版本扩展中属于 PowerShell 5.1 的 197 条用例，默认运行语法解析，并生成该版本的批次报告。
 
 本文件由 `npm run catalog` 生成，修改命令请编辑同目录 JSONL，不手工维护此目录。
 
@@ -78,6 +78,9 @@
 - powershell.host-review.node-check.ps51
 - powershell.host-review.node-check-explicit.ps51
 - powershell.host-review.node-check-preload.ps51
+- powershell.host-review.node-jest.ps51
+- powershell.host-review.node-jest-and-npm.ps51
+- powershell.host-review.node-jest-last-exit-code.ps51
 - powershell.host-review.invoke-webrequest-get.ps51
 - powershell.host-review.invoke-webrequest-head.ps51
 - powershell.host-review.invoke-webrequest-outfile.ps51

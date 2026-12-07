@@ -1,6 +1,6 @@
 # PowerShell 7.6
 
-引用核心测试和双版本扩展中属于 PowerShell 7.6 的 140 条用例，默认运行语法解析，并生成该版本的批次报告。
+引用核心测试和双版本扩展中属于 PowerShell 7.6 的 142 条用例，默认运行语法解析，并生成该版本的批次报告。
 
 本文件由 `npm run catalog` 生成，修改命令请编辑同目录 JSONL，不手工维护此目录。
 
@@ -24,6 +24,8 @@
 - powershell.host-review.node-check.ps76
 - powershell.host-review.node-check-explicit.ps76
 - powershell.host-review.node-check-preload.ps76
+- powershell.host-review.node-jest.ps76
+- powershell.host-review.node-jest-and-npm.ps76
 - powershell.host-review.invoke-webrequest-get.ps76
 - powershell.host-review.invoke-webrequest-head.ps76
 - powershell.host-review.invoke-webrequest-outfile.ps76

@@ -17,8 +17,8 @@ func TestBundledSetsSeparateWindowsFromMacLinux(t *testing.T) {
 		"shell-core": 233, "smoke": 5, "policy-smoke": 9, "policy-http-regression": 19,
 		"policy-npm-regression": 11, "policy-sqlite-regression": 13, "policy-shell-regression": 24,
 		"policy-git-regression": 12, "policy-workspace-sequences": 6,
-		"windows-core": 166, "windows-smoke": 3, "powershell-compat": 210,
-		"powershell-51": 194, "powershell-76": 140, "policy-http-windows": 20, "policy-hitl-windows": 100,
+		"windows-core": 171, "windows-smoke": 3, "powershell-compat": 210,
+		"powershell-51": 197, "powershell-76": 142, "policy-http-windows": 20, "policy-hitl-windows": 100,
 		"policy-chat-approval-windows": 70, "policy-chat-approval-macos": 55,
 	}
 	profiles := map[string]string{"powershell-51": "windows-powershell-5.1", "powershell-76": "pwsh-7.6"}
@@ -51,7 +51,7 @@ func TestBundledSetsSeparateWindowsFromMacLinux(t *testing.T) {
 			unique[c.ID] = true
 		}
 	}
-	if len(unique) != 948 {
+	if len(unique) != 953 {
 		t.Fatalf("platform split lost cases: got %d unique IDs", len(unique))
 	}
 }

@@ -10,3 +10,9 @@
 
 - `git add … && git commit …` 使用 Git 夹具中的 [policy.git.ws-add-commit](../policy-git-regression/COMMANDS.md#policygitws-add-commit)。两段分别通过时，三档均放行。
 - `git push origin main` 使用核心集中的 [bash.git-push.macos32](../shell-core/COMMANDS.md#bashgit-pushmacos32) 覆盖同一远端修改规则。默认询问和自动批准档均要求人工确认。
+
+## Windows 语法对照
+
+Windows 核心集的 [Jest 对照用例](../windows-core/COMMANDS.md#powershellhost-reviewnode-jestps51)包含单条 Jest 命令的两版对照，以及 Jest 后运行 `npm run typecheck` 的三条对照。PowerShell 7.6 支持 `&&`，5.1 的同一输入预期为语法无效，另有使用 `if ($LASTEXITCODE -eq 0)` 的有效写法。现有 Windows HITL 集已覆盖两版 `node --version`，沿用该版本查询用例。
+
+Windows 对照只断言诊断解析和字面参数，实际审批和执行需 Windows 实机验证。
