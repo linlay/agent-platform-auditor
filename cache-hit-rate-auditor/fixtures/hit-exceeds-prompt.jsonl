@@ -1,0 +1,2 @@
+{"chatId":"fixture-hit-exceeds-prompt","runId":"run-1","updatedAt":1000,"_type":"query","messages":[{"role":"user","content":"hello"}]}
+{"chatId":"fixture-hit-exceeds-prompt","runId":"run-1","updatedAt":1001,"_type":"react","seq":1,"messages":[{"role":"assistant","content":"ok"}],"usage":{"promptTokens":4,"promptTokensDetails":{"cacheHitTokens":9},"completionTokens":2,"totalTokens":6},"modelKey":"fixture-model"}

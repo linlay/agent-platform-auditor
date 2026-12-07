@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>缓存审计</title>
+  <link rel="stylesheet" href="/styles.css?v=20261204h">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">CH</span>
+      <div>
+        <h1>缓存审计</h1>
+        <p id="connectionState">加载中</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="refreshButton" class="ghost">刷新</button>
+      <button id="exportReportButton" class="ghost" disabled>导出报告</button>
+      <button id="runAuditTopButton" class="primary">开始审计</button>
+    </div>
+  </header>
+
+  <section class="config-bar">
+    <div class="config-bar-inner">
+      <div class="audit-row combined">
+        <div class="test-cases-block">
+          <div class="audit-row-title">
+            <span>测试用例</span>
+            <button id="testCasesToggleButton" type="button" class="ghost small-button">收起</button>
+          </div>
+          <div id="testCasesBody">
+            <ul id="testList" class="test-list"></ul>
+            <div class="history-audit-block">
+              <label class="check-row">
+                <input id="historyEnabled" type="checkbox" checked>
+                <span>历史审计</span>
+              </label>
+              <label>对应的文件夹地址
+                <input id="historyPathInput" type="text" placeholder="默认自动发现 CuteJ chats 目录">
+              </label>
+              <input id="folderPicker" type="file" webkitdirectory multiple hidden>
+              <button id="pickFolderButton" type="button" class="ghost">选择文件夹</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="shell">
+    <aside class="sidebar">
+      <section class="side-section history-section">
+        <div class="side-header">
+          <h2>执行历史</h2>
+        </div>
+        <ul id="runList" class="run-list"></ul>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div id="reportPanel" class="report-panel hidden">
+        <div class="panel-title">
+          <div>
+            <p class="eyebrow">执行报告</p>
+            <h2 id="runTitle">暂无执行</h2>
+          </div>
+        </div>
+
+        <div id="runSummary" class="summary-strip">
+          <div><span>状态</span><strong id="runStatus">—</strong></div>
+          <div><span>文件数</span><strong id="runFiles">—</strong></div>
+          <div><span>行数</span><strong id="runLines">—</strong></div>
+          <div><span>模型调用</span><strong id="runModelCalls">—</strong></div>
+          <div><span>用量调用</span><strong id="runUsageCalls">—</strong></div>
+          <div><span>错误</span><strong id="runErrors">—</strong></div>
+          <div><span>警告</span><strong id="runWarnings">—</strong></div>
+        </div>
+
+        <div class="report-grid">
+          <section class="panel">
+            <div class="panel-title">
+              <div>
+                <p class="eyebrow">模型结果</p>
+                <h3>模型</h3>
+              </div>
+            </div>
+            <div class="report-toolbar">
+              <select id="liveStatusFilter" onchange="window.applyLiveStatusFilter(this.value)">
+                <option value="all">全部</option>
+                <option value="passed">通过</option>
+                <option value="failed">失败</option>
+                <option value="error">错误</option>
+              </select>
+              <input id="liveSearchFilter" type="search" placeholder="搜索模型" oninput="window.applyLiveSearchFilter(this.value)">
+              <span id="liveResultCount" class="muted">0/0 条</span>
+            </div>
+            <div id="runModels" class="table-wrap"><p class="muted">暂无报告</p></div>
+          </section>
+          <section class="panel">
+            <div class="panel-title">
+              <div>
+                <p class="eyebrow">问题结果</p>
+                <h3 id="findingsPanelTitle">问题</h3>
+              </div>
+            </div>
+            <div id="runFindings" class="table-wrap findings-wrap"><p class="muted">暂无报告</p></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="testDialog">
+    <form id="testForm" method="dialog">
+      <div class="dialog-header">
+        <h2 id="dialogTitle">新建测试</h2>
+        <button type="button" id="closeDialogButton" class="icon-button" aria-label="关闭">×</button>
+      </div>
+      <input id="testId" name="id" type="hidden">
+      <label>标识<input id="testIdInput" name="idInput" required></label>
+      <label>名称<input id="testNameInput" name="name" required></label>
+      <label>目标<input id="testTargetInput" name="target" required></label>
+      <label>预期状态
+        <select id="expectStatus" name="expectStatus">
+          <option value="passed">通过</option>
+          <option value="failed">失败</option>
+          <option value="warning">警告</option>
+          <option value="any">不限</option>
+        </select>
+      </label>
+      <label>最少模型数<input id="minModels" name="minModels" type="number" min="0" value="0"></label>
+      <label class="check-row"><input id="testEnabled" name="enabled" type="checkbox" checked><span>启用</span></label>
+      <div class="dialog-actions">
+        <button type="button" id="cancelDialogButton" class="ghost">取消</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <!--INITIAL_STATE-->
+  <!--APP_JS-->
+</body>
+</html>
