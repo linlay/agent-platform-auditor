@@ -202,7 +202,7 @@ func TestBundledTestsets(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(sets) != 18 {
+	if len(sets) != 20 {
 		t.Fatal(len(sets))
 	}
 	core, e := s.Testset("shell-core")

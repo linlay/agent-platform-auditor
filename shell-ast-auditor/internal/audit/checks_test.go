@@ -141,7 +141,7 @@ func TestApprovalMatrixSelectsRequestedLevel(t *testing.T) {
 
 func TestBundledApprovalCasesHaveThreeAuthoredApprovalLevels(t *testing.T) {
 	s := &Store{Root: filepath.Join("..", "..")}
-	for _, id := range []string{"shell-core", "smoke", "policy-smoke", "policy-http-regression", "policy-shell-regression", "policy-git-regression", "policy-npm-regression", "policy-workspace-sequences", "policy-http-windows"} {
+	for _, id := range []string{"shell-core", "smoke", "policy-smoke", "policy-http-regression", "policy-shell-regression", "policy-git-regression", "policy-npm-regression", "policy-workspace-sequences", "policy-desktop-commands", "policy-http-windows"} {
 		set, err := s.Testset(id)
 		if err != nil {
 			t.Fatal(err)

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "policy-desktop-commands-windows",
+  "title": "Windows 桌面开发命令审批回归",
+  "version": "4",
+  "description": "Git、Node、npm、npx Jest/tsc、SVG 校验、二进制比较及图片打印的 23 组开发命令，含本地与缺失依赖两个 npx 对照场景，共 25 组。每组含 PowerShell 5.1 和 7.6 两条预审用例。",
+  "files": [
+    "powershell.jsonl"
+  ]
+}

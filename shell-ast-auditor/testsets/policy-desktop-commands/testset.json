@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "policy-desktop-commands",
+  "title": "macOS 桌面开发命令审批回归",
+  "version": "5",
+  "description": "23 条独立命令、25 个审批场景，覆盖 Git 暂存与提交、Node 检查与测试、npm 管道和 npx Jest/tsc、SVG 校验、文件比较和打印。",
+  "files": [
+    "bash.jsonl"
+  ]
+}

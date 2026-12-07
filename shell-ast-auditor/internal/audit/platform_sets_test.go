@@ -12,11 +12,13 @@ func TestBundledSetsSeparateWindowsFromMacLinux(t *testing.T) {
 		"windows-core": true, "windows-smoke": true, "powershell-compat": true,
 		"powershell-51": true, "powershell-76": true,
 		"policy-http-windows": true, "policy-hitl-windows": true, "policy-chat-approval-windows": true,
+		"policy-desktop-commands-windows": true,
 	}
 	counts := map[string]int{
 		"shell-core": 233, "smoke": 5, "policy-smoke": 9, "policy-http-regression": 19,
 		"policy-npm-regression": 11, "policy-sqlite-regression": 13, "policy-shell-regression": 24,
-		"policy-git-regression": 12, "policy-workspace-sequences": 6,
+		"policy-git-regression": 12, "policy-workspace-sequences": 6, "policy-desktop-commands": 25,
+		"policy-desktop-commands-windows": 50,
 		"windows-core": 171, "windows-smoke": 3, "powershell-compat": 210,
 		"powershell-51": 197, "powershell-76": 142, "policy-http-windows": 20, "policy-hitl-windows": 100,
 		"policy-chat-approval-windows": 70, "policy-chat-approval-macos": 55,
@@ -28,7 +30,7 @@ func TestBundledSetsSeparateWindowsFromMacLinux(t *testing.T) {
 			t.Fatalf("%s: unexpected case count %d", set.ID, len(set.Cases))
 		}
 		profile := profiles[set.ID]
-		windowsPolicy := set.ID == "policy-http-windows" || set.ID == "policy-hitl-windows" || set.ID == "policy-chat-approval-windows"
+		windowsPolicy := set.ID == "policy-http-windows" || set.ID == "policy-hitl-windows" || set.ID == "policy-chat-approval-windows" || set.ID == "policy-desktop-commands-windows"
 		if profile != "" && (len(set.Files) != 0 || len(set.References) != 2 ||
 			set.References[0].TestsetID != "windows-core" || set.References[1].TestsetID != "powershell-compat") {
 			t.Fatalf("%s must reuse the core and compatibility fixtures", set.ID)
@@ -51,7 +53,7 @@ func TestBundledSetsSeparateWindowsFromMacLinux(t *testing.T) {
 			unique[c.ID] = true
 		}
 	}
-	if len(unique) != 953 {
+	if len(unique) != 1028 {
 		t.Fatalf("platform split lost cases: got %d unique IDs", len(unique))
 	}
 }
