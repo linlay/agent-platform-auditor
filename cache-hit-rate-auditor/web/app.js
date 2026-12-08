@@ -16,6 +16,7 @@ const state = {
   settings: { cutejHome: "", historyPath: "" },
   cutejHome: "",
   historyPath: "",
+  historyPathDirty: false,
   cutejHomeCandidates: [],
   liveChatMode: "reuse",
   filter: "",
@@ -204,6 +205,18 @@ function renderTests() {
       button.addEventListener("click", () => saveSettings({ cutejHome: candidate.path }));
       warning.appendChild(button);
     }
+    const homeInput = document.createElement("input");
+    homeInput.type = "text";
+    homeInput.className = "warning-home-input";
+    homeInput.placeholder = "或手动填写数据目录，例如 D:\\CuteJ";
+    homeInput.value = state.settings.cutejHome || "";
+    warning.appendChild(homeInput);
+    const applyButton = document.createElement("button");
+    applyButton.type = "button";
+    applyButton.className = "ghost small-button";
+    applyButton.textContent = "应用";
+    applyButton.addEventListener("click", () => saveSettings({ cutejHome: homeInput.value.trim() }));
+    warning.appendChild(applyButton);
     liveRow.appendChild(warning);
   }
   const metaLine = document.createElement("div");
@@ -697,6 +710,9 @@ async function runTests(testId = "all") {
 async function runHistoryAudit() {
   els.runAuditTopButton.disabled = true;
   try {
+    if (!(await commitHistoryPath())) {
+      return;
+    }
     const record = await api("/api/history-audit", {
       method: "POST",
       body: JSON.stringify({ path: els.historyPathInput.value.trim() }),
@@ -750,6 +766,9 @@ async function runAudit() {
       return;
     }
     if (els.historyEnabled.checked) {
+      if (!(await commitHistoryPath())) {
+        return;
+      }
       lastRecord = await api("/api/history-audit", {
         method: "POST",
         body: JSON.stringify({ path: els.historyPathInput.value.trim() }),
@@ -841,7 +860,7 @@ function applyState(data) {
   state.cutejHome = data.cutejHome || "";
   state.historyPath = data.historyPath || data.defaultHistoryPath || "";
   state.cutejHomeCandidates = data.cutejHomeCandidates || [];
-  if (document.activeElement !== els.historyPathInput) {
+  if (!state.historyPathDirty && document.activeElement !== els.historyPathInput) {
     els.historyPathInput.value = state.settings.historyPath || state.historyPath;
   }
 }
@@ -853,9 +872,24 @@ async function saveSettings(patch) {
     applyState(data);
     await loadModelOptions({ silent: true, force: true });
     toast("设置已保存");
+    return true;
   } catch (error) {
     toast(error.message);
+    return false;
   }
+}
+
+// commitHistoryPath 把手工输入的历史审计目录保存下来；保存成功后展示与执行都以它为准。
+async function commitHistoryPath() {
+  if (!state.historyPathDirty) {
+    return true;
+  }
+  const value = els.historyPathInput.value.trim();
+  const saved = await saveSettings({ historyPath: value });
+  if (saved) {
+    state.historyPathDirty = false;
+  }
+  return saved;
 }
 
 async function pickHistoryFolder() {
@@ -873,6 +907,7 @@ async function pickHistoryFolder() {
       return;
     }
     els.historyPathInput.value = result.path;
+    state.historyPathDirty = false;
     await saveSettings({ historyPath: result.path });
   } catch (error) {
     toast(error.message);
@@ -913,7 +948,14 @@ async function init() {
   els.pickHistoryButton.addEventListener("click", pickHistoryFolder);
   els.resetHistoryButton.addEventListener("click", () => {
     els.historyPathInput.value = "";
+    state.historyPathDirty = false;
     saveSettings({ historyPath: "" });
+  });
+  els.historyPathInput.addEventListener("input", () => {
+    state.historyPathDirty = true;
+  });
+  els.historyPathInput.addEventListener("change", () => {
+    commitHistoryPath();
   });
   els.testCasesToggleButton.addEventListener("click", () => {
     const collapsed = els.testCasesBody.classList.toggle("hidden");

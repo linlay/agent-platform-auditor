@@ -173,6 +173,18 @@ func discoverCuteJHomes() []CuteJHomeCandidate {
 		}
 		scan(base, scanDepthLimit)
 	}
+	if runtime.GOOS == "windows" {
+		for letter := 'A'; letter <= 'Z'; letter++ {
+			root := string(letter) + `:\`
+			if info, err := os.Stat(root); err != nil || !info.IsDir() {
+				continue
+			}
+			for _, name := range []string{"CuteJ", "cutej", ".cutej"} {
+				add(filepath.Join(root, name))
+			}
+			scan(root, 2)
+		}
+	}
 	sort.SliceStable(found, func(i, j int) bool {
 		if found[i].hasJWT() != found[j].hasJWT() {
 			return found[i].hasJWT()
