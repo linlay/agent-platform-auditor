@@ -53,10 +53,10 @@ func (s *Store) platformBase() string {
 // resolveCuteJHome 优先级：界面设置 > CUTEJ_HOME 环境变量 > 自动发现的数据目录 > 用户主目录下的 .cutej。
 func resolveCuteJHome(root, override string) string {
 	if value := strings.TrimSpace(override); value != "" {
-		return expandHome(value)
+		return normalizeCuteJHome(value)
 	}
 	if value := strings.TrimSpace(os.Getenv("CUTEJ_HOME")); value != "" {
-		return expandHome(value)
+		return normalizeCuteJHome(value)
 	}
 	candidates := discoverCuteJHomes()
 	for _, candidate := range candidates {
@@ -83,6 +83,41 @@ func resolveCuteJHome(root, override string) string {
 const scanDepthLimit = 3
 const scanEntryLimit = 400
 
+// knownDataDirNames 是 Desktop 数据目录的常见名称；Windows 上用户可能只选到包含它的父目录。
+var knownDataDirNames = []string{".cutej", ".cutej56", ".cutej_dev", ".cutej_prod", ".cutej1", "CuteJ", "cutej"}
+
+// normalizeCuteJHome 兼容把数据目录选成父目录的情况：Desktop 通常把数据放在 <父目录>\.cutej，
+// 用户可能选择 <父目录>，此时沿已知目录名下沉一层。只有当所选目录自身不含任何数据标记时才下沉，
+// 已经指向数据目录（例如 macOS 的 ~/.cutej）时保持原值。
+func normalizeCuteJHome(path string) string {
+	value := expandHome(strings.TrimSpace(path))
+	if value == "" {
+		return ""
+	}
+	info, err := os.Stat(value)
+	if err != nil || !info.IsDir() {
+		return value
+	}
+	if inspectCuteJHome(value).usable() {
+		return value
+	}
+	fallback := ""
+	for _, name := range knownDataDirNames {
+		child := filepath.Join(value, name)
+		candidate := inspectCuteJHome(child)
+		if candidate.hasJWT() {
+			return child
+		}
+		if fallback == "" && candidate.usable() {
+			fallback = child
+		}
+	}
+	if fallback != "" {
+		return fallback
+	}
+	return value
+}
+
 // skipScanNames 避免扫描体积大且与数据目录无关的目录。
 var skipScanNames = map[string]bool{
 	"node_modules": true,
@@ -100,6 +135,13 @@ var skipScanNames = map[string]bool{
 	"tmp":          true,
 	".trash":       true,
 	"trash":        true,
+	// Windows 系统目录，常含已删除或无关的 .cutej 残留，扫描时跳过。
+	"$recycle.bin":              true,
+	"system volume information": true,
+	"windows":                   true,
+	"program files":             true,
+	"program files (x86)":       true,
+	"perflogs":                  true,
 }
 
 // discoverCuteJHomes 在各平台常见位置扫描数据目录：
@@ -157,7 +199,7 @@ func discoverCuteJHomes() []CuteJHomeCandidate {
 	}
 
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		for _, name := range []string{".cutej", ".cutej56", ".cutej_dev", ".cutej_prod", ".cutej1"} {
+		for _, name := range knownDataDirNames {
 			add(filepath.Join(home, name))
 		}
 		add(home)

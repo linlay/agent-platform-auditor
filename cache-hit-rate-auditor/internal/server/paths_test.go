@@ -239,3 +239,69 @@ func TestDefaultHistoryPathFollowsHome(t *testing.T) {
 		t.Fatalf("env should win, got %s", got)
 	}
 }
+
+// writeJWTFiles 在 home 下写入一对本地 JWT 凭据，模拟 Desktop 的数据目录布局。
+func writeJWTFiles(t *testing.T, home string) {
+	t.Helper()
+	identityDir := makeDir(t, home, ".desktop", "secrets", "local-jwt")
+	if err := os.WriteFile(filepath.Join(identityDir, "identity.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatalf("write identity: %v", err)
+	}
+	profileDir := makeDir(t, home, ".desktop", "state", "desktop", "local-jwt")
+	if err := os.WriteFile(filepath.Join(profileDir, "profile.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatalf("write profile: %v", err)
+	}
+}
+
+// Windows 上 Desktop 数据目录常是 <父目录>\.cutej，用户选到父目录时应自动下沉。
+func TestResolveCuteJHomeDescendsIntoNestedDataDir(t *testing.T) {
+	home := isolateHome(t)
+	base := makeDir(t, home, "P580")
+	nested := makeDir(t, base, ".cutej")
+	writeJWTFiles(t, nested)
+	makeDir(t, nested, "chats")
+
+	if got := resolveCuteJHome("/root", base); got != nested {
+		t.Fatalf("expected nested home %s, got %s", nested, got)
+	}
+
+	t.Setenv("CUTEJ_HOME", base)
+	if got := resolveCuteJHome("/root", ""); got != nested {
+		t.Fatalf("expected env parent to descend, got %s", got)
+	}
+}
+
+// 已直接指向数据目录时（macOS 的 ~/.cutej）必须保持原值。
+func TestResolveCuteJHomeKeepsDirectDataDir(t *testing.T) {
+	home := isolateHome(t)
+	direct := makeDir(t, home, ".cutej")
+	writeJWTFiles(t, direct)
+
+	if got := resolveCuteJHome("/root", direct); got != direct {
+		t.Fatalf("expected direct home unchanged, got %s", got)
+	}
+}
+
+func TestNormalizeCuteJHomeKeepsUnrelatedDir(t *testing.T) {
+	home := isolateHome(t)
+	plain := makeDir(t, home, "plain")
+
+	if got := normalizeCuteJHome(plain); got != plain {
+		t.Fatalf("expected unrelated dir unchanged, got %s", got)
+	}
+}
+
+func TestSaveSettingsNormalizesParentDirectory(t *testing.T) {
+	home := isolateHome(t)
+	store := &Store{root: home, settingsPath: filepath.Join(home, "settings.json")}
+	base := makeDir(t, home, "P580")
+	nested := makeDir(t, base, ".cutej")
+	writeJWTFiles(t, nested)
+
+	if err := store.SaveSettings(Settings{CuteJHome: base}); err != nil {
+		t.Fatalf("save settings: %v", err)
+	}
+	if store.settings.CuteJHome != nested {
+		t.Fatalf("expected normalized home %s, got %s", nested, store.settings.CuteJHome)
+	}
+}

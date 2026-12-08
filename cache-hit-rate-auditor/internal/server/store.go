@@ -197,7 +197,8 @@ func (s *Store) SaveSettings(settings Settings) error {
 		if !info.IsDir() {
 			return fmt.Errorf("数据目录不是文件夹：%s", expanded)
 		}
-		settings.CuteJHome = expanded
+		// Windows 上 Desktop 数据目录常嵌套为 <父目录>\.cutej，选到父目录时自动下沉。
+		settings.CuteJHome = normalizeCuteJHome(expanded)
 	}
 	if settings.HistoryPath != "" {
 		expanded := expandHome(settings.HistoryPath)
