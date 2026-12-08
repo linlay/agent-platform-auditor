@@ -14,12 +14,14 @@ import (
 )
 
 type Store struct {
-	mu       sync.RWMutex
-	root     string
-	tests    []TestCase
-	runs     []RunRecord
-	testPath string
-	runPath  string
+	mu           sync.RWMutex
+	root         string
+	tests        []TestCase
+	runs         []RunRecord
+	settings     Settings
+	testPath     string
+	runPath      string
+	settingsPath string
 }
 
 func LoadStore(root string) (*Store, error) {
@@ -34,9 +36,10 @@ func LoadStore(root string) (*Store, error) {
 		return nil, err
 	}
 	store := &Store{
-		root:     absolute,
-		testPath: filepath.Join(absolute, "web", "tests.json"),
-		runPath:  filepath.Join(absolute, "web", "runs.json"),
+		root:         absolute,
+		testPath:     filepath.Join(absolute, "web", "tests.json"),
+		runPath:      filepath.Join(absolute, "web", "runs.json"),
+		settingsPath: filepath.Join(absolute, "web", "settings.json"),
 	}
 	testsExist, err := store.loadTests()
 	if err != nil {
@@ -44,6 +47,14 @@ func LoadStore(root string) (*Store, error) {
 	}
 	if err := store.loadRuns(); err != nil {
 		return nil, err
+	}
+	if err := store.loadSettings(); err != nil {
+		return nil, err
+	}
+	if store.markInterruptedRuns() {
+		if err := store.saveRuns(); err != nil {
+			return nil, err
+		}
 	}
 	if !testsExist && len(store.tests) == 0 {
 		store.tests = defaultTests()
@@ -119,6 +130,22 @@ func (s *Store) loadRuns() error {
 	return nil
 }
 
+// markInterruptedRuns 把上次进程退出时仍在执行的记录标记为已中断，避免界面上残留“执行中”。
+func (s *Store) markInterruptedRuns() bool {
+	changed := false
+	now := time.Now().UnixMilli()
+	for index := range s.runs {
+		if s.runs[index].Status != "running" {
+			continue
+		}
+		s.runs[index].Status = "error"
+		s.runs[index].Error = "服务重启，本次执行已中断"
+		s.runs[index].FinishedAt = now
+		changed = true
+	}
+	return changed
+}
+
 func (s *Store) saveRuns() error {
 	data, err := json.MarshalIndent(struct {
 		Runs []RunRecord `json:"runs"`
@@ -129,13 +156,101 @@ func (s *Store) saveRuns() error {
 	return os.WriteFile(s.runPath, append(data, '\n'), 0o644)
 }
 
+func (s *Store) loadSettings() error {
+	data, err := os.ReadFile(s.settingsPath)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var payload struct {
+		Settings Settings `json:"settings"`
+	}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return err
+	}
+	s.settings = payload.Settings
+	return nil
+}
+
+func (s *Store) saveSettings() error {
+	data, err := json.MarshalIndent(struct {
+		Settings Settings `json:"settings"`
+	}{Settings: s.settings}, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(s.settingsPath, append(data, '\n'), 0o644)
+}
+
+// SaveSettings 保存用户指定的数据目录与历史对话目录；空字符串表示恢复自动识别。
+func (s *Store) SaveSettings(settings Settings) error {
+	settings.CuteJHome = strings.TrimSpace(settings.CuteJHome)
+	settings.HistoryPath = strings.TrimSpace(settings.HistoryPath)
+	if settings.CuteJHome != "" {
+		expanded := expandHome(settings.CuteJHome)
+		info, err := os.Stat(expanded)
+		if err != nil {
+			return fmt.Errorf("数据目录不可用：%w", err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("数据目录不是文件夹：%s", expanded)
+		}
+		settings.CuteJHome = expanded
+	}
+	if settings.HistoryPath != "" {
+		expanded := expandHome(settings.HistoryPath)
+		info, err := os.Stat(expanded)
+		if err != nil {
+			return fmt.Errorf("历史对话文件夹不可用：%w", err)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("历史对话文件夹不是文件夹：%s", expanded)
+		}
+		settings.HistoryPath = expanded
+	}
+	s.mu.Lock()
+	s.settings = settings
+	err := s.saveSettings()
+	s.mu.Unlock()
+	return err
+}
+
+// historyAuditPath 历史审计目录：请求参数 > 界面设置 > 数据目录下的 chats。
+func (s *Store) historyAuditPath(requested string) string {
+	if path := resolveHistoryDir(requested); path != "" {
+		return path
+	}
+	s.mu.RLock()
+	configured := s.settings.HistoryPath
+	s.mu.RUnlock()
+	if path := resolveHistoryDir(configured); path != "" {
+		return path
+	}
+	return s.defaultHistoryPath()
+}
+
 func (s *Store) State() State {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
+	settings := s.settings
+	tests := append([]TestCase(nil), s.tests...)
+	runs := append([]RunRecord(nil), s.runs...)
+	s.mu.RUnlock()
+	home := resolveCuteJHome(s.root, settings.CuteJHome)
+	historyPath := resolveHistoryDir(settings.HistoryPath)
+	if historyPath == "" {
+		historyPath = defaultHistoryPathFor(home, s.root)
+	}
 	return State{
-		Tests:              append([]TestCase(nil), s.tests...),
-		Runs:               append([]RunRecord(nil), s.runs...),
-		DefaultHistoryPath: defaultHistoryPath(),
+		Tests:               tests,
+		Runs:                runs,
+		DefaultHistoryPath:  historyPath,
+		HistoryPath:         historyPath,
+		Settings:            settings,
+		CuteJHome:           home,
+		PlatformBase:        s.platformBase(),
+		CuteJHomeCandidates: discoverCuteJHomes(),
 	}
 }
 

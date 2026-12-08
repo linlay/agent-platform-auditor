@@ -332,6 +332,26 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   font-size: 11px;
 }
 
+.model-warning {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid #edc4bf;
+  border-radius: 6px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 11px;
+}
+
+.small-note {
+  font-size: 11px;
+  margin: 4px 0 0;
+}
+
 .model-check-tools {
   display: flex;
   justify-content: flex-start;

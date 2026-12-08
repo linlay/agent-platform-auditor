@@ -13,6 +13,10 @@ const state = {
   modelMeta: null,
   modelFingerprint: "",
   modelPlatformError: "",
+  settings: { cutejHome: "", historyPath: "" },
+  cutejHome: "",
+  historyPath: "",
+  cutejHomeCandidates: [],
   liveChatMode: "reuse",
   filter: "",
   liveFilter: "all",
@@ -29,8 +33,8 @@ const els = {
   testList: document.getElementById("testList"),
   runList: document.getElementById("runList"),
   historyPathInput: document.getElementById("historyPathInput"),
-  folderPicker: document.getElementById("folderPicker"),
-  pickFolderButton: document.getElementById("pickFolderButton"),
+  pickHistoryButton: document.getElementById("pickHistoryButton"),
+  resetHistoryButton: document.getElementById("resetHistoryButton"),
   testCasesToggleButton: document.getElementById("testCasesToggleButton"),
   testCasesBody: document.getElementById("testCasesBody"),
   exportReportButton: document.getElementById("exportReportButton"),
@@ -186,6 +190,22 @@ function renderTests() {
   modelBox.className = "model-check-list";
   modelBox.textContent = state.modelOptions.length ? "" : "正在加载模型选项...";
   liveRow.appendChild(modelBox);
+  if (state.modelPlatformError) {
+    const warning = document.createElement("div");
+    warning.className = "model-warning";
+    const warningText = document.createElement("span");
+    warningText.textContent = `⚠ 当前数据目录读不到平台模型列表：${state.modelPlatformError}`;
+    warning.appendChild(warningText);
+    for (const candidate of jwtCandidates()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ghost small-button";
+      button.textContent = `切换到 ${candidate.path}`;
+      button.addEventListener("click", () => saveSettings({ cutejHome: candidate.path }));
+      warning.appendChild(button);
+    }
+    liveRow.appendChild(warning);
+  }
   const metaLine = document.createElement("div");
   metaLine.className = "model-meta-line muted";
   metaLine.textContent = modelMetaText();
@@ -231,7 +251,9 @@ function renderRunList() {
 function renderLiveModelCheckboxes(container) {
   container.innerHTML = "";
   if (state.modelOptions.length === 0) {
-    container.textContent = "正在加载模型选项...";
+    container.textContent = state.modelPlatformError
+      ? "无法获取平台模型列表，请检查本机平台是否在运行。"
+      : "正在加载模型选项...";
     return;
   }
   const available = availableModelOptions();
@@ -269,7 +291,8 @@ function renderLiveModelCheckboxes(container) {
       syncLiveSelection();
     });
     const text = document.createElement("span");
-    text.textContent = usable ? model.key : `${model.key}（平台未提供）`;
+    const suffix = state.modelPlatformError ? "（平台列表不可用）" : "（平台未提供）";
+    text.textContent = usable ? model.key : `${model.key}${suffix}`;
     label.appendChild(checkbox);
     label.appendChild(text);
     container.appendChild(label);
@@ -319,8 +342,14 @@ function modelMetaText() {
   ];
   if (meta.updatedAt) parts.push(`yml 更新于 ${formatTime(meta.updatedAt)}`);
   parts.push("每 15 秒自动同步");
-  if (state.modelPlatformError) parts.push(`平台接口异常：${state.modelPlatformError}`);
+  if (state.modelPlatformError) parts.push(`⚠ 无法获取平台可用模型：${state.modelPlatformError}`);
   return parts.join(" · ");
+}
+
+function jwtCandidates() {
+  return state.cutejHomeCandidates.filter(
+    (candidate) => candidate.hasIdentity && candidate.hasProfile
+  );
 }
 
 function selectedTest() {
@@ -411,14 +440,24 @@ function renderLiveModels(models) {
       <td>${model.second?.present ? model.second.cacheHitTokens : "—"}</td>
       <td>${model.second?.present ? model.second.promptTokens : "—"}</td>
       <td>${(model.hitRate * 100).toFixed(1)}%</td>
-      <td>${model.cumulativePresent ? (model.cumulativeHitRate * 100).toFixed(1) + "%" : "—"}</td>
+      <td>${model.cumulativePresent ? (model.cumulativeHitRate * 100).toFixed(1) + "%" : "无历史"}</td>
     </tr>
   `).join("");
+  const source = selectedRun()?.live?.cumulativeSource;
+  let sourceNote = '<p class="muted small-note">累计命中率：暂无历史审计数据，请先运行一次历史审计。</p>';
+  if (source) {
+    const time = formatTime(source.finishedAt);
+    const path = source.path || "未知目录";
+    sourceNote = source.matched
+      ? `<p class="muted small-note">累计命中率来自历史审计 ${escapeHtml(time)} · ${escapeHtml(path)}（${source.models} 个模型）</p>`
+      : `<p class="muted small-note">⚠ 累计命中率来自 ${escapeHtml(time)} 的历史审计，目录 ${escapeHtml(path)} 与当前历史审计目录不一致，请重新运行历史审计。</p>`;
+  }
   els.runModels.innerHTML = `
     <table>
       <thead><tr><th>模型</th><th>状态</th><th>命中</th><th>Prompt</th><th>最新命中率</th><th>累计命中率</th></tr></thead>
       <tbody>${rows}</tbody>
-    </table>`;
+    </table>
+    ${sourceNote}`;
   els.runModels.querySelectorAll("tr[data-model-key]").forEach((row) => {
     row.addEventListener("click", () => {
       state.selectedLiveModelKey = row.dataset.modelKey;
@@ -791,12 +830,55 @@ function exportCurrentReport() {
 
 async function refresh() {
   const data = await api("/api/state");
+  applyState(data);
+  els.connectionState.textContent = "就绪";
+}
+
+function applyState(data) {
   state.tests = data.tests || [];
   state.runs = data.runs || [];
-  if (data.defaultHistoryPath) {
-    els.historyPathInput.value = data.defaultHistoryPath;
+  state.settings = data.settings || { cutejHome: "", historyPath: "" };
+  state.cutejHome = data.cutejHome || "";
+  state.historyPath = data.historyPath || data.defaultHistoryPath || "";
+  state.cutejHomeCandidates = data.cutejHomeCandidates || [];
+  if (document.activeElement !== els.historyPathInput) {
+    els.historyPathInput.value = state.settings.historyPath || state.historyPath;
   }
-  els.connectionState.textContent = "就绪";
+}
+
+async function saveSettings(patch) {
+  const next = { ...state.settings, ...patch };
+  try {
+    const data = await api("/api/settings", { method: "POST", body: JSON.stringify(next) });
+    applyState(data);
+    await loadModelOptions({ silent: true, force: true });
+    toast("设置已保存");
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function pickHistoryFolder() {
+  els.pickHistoryButton.disabled = true;
+  try {
+    const result = await api("/api/fs/pick", {
+      method: "POST",
+      body: JSON.stringify({ prompt: "选择历史对话文件夹" }),
+    });
+    if (result.error) {
+      toast(`无法打开文件夹选择框：${result.error}`);
+      return;
+    }
+    if (result.canceled || !result.path) {
+      return;
+    }
+    els.historyPathInput.value = result.path;
+    await saveSettings({ historyPath: result.path });
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    els.pickHistoryButton.disabled = false;
+  }
 }
 
 function escapeHtml(value) {
@@ -821,7 +903,6 @@ window.applyLiveSearchFilter = function (value) {
 
 async function init() {
   els.runAuditTopButton.addEventListener("click", runAudit);
-  els.runAuditTopButton.addEventListener("click", runAudit);
   els.refreshButton.addEventListener("click", async () => {
     await refresh();
     renderTests();
@@ -829,22 +910,14 @@ async function init() {
     renderDetail();
   });
   els.exportReportButton.addEventListener("click", exportCurrentReport);
-  els.pickFolderButton.addEventListener("click", () => els.folderPicker.click());
+  els.pickHistoryButton.addEventListener("click", pickHistoryFolder);
+  els.resetHistoryButton.addEventListener("click", () => {
+    els.historyPathInput.value = "";
+    saveSettings({ historyPath: "" });
+  });
   els.testCasesToggleButton.addEventListener("click", () => {
     const collapsed = els.testCasesBody.classList.toggle("hidden");
     els.testCasesToggleButton.textContent = collapsed ? "展开" : "收起";
-  });
-  els.folderPicker.addEventListener("change", () => {
-    const file = els.folderPicker.files?.[0];
-    if (!file) return;
-    const path = file.path || file.webkitRelativePath || "";
-    if (path) {
-      els.historyPathInput.value = path;
-      toast("已选择文件夹");
-    } else {
-      toast("浏览器未返回完整路径，请手动输入文件夹地址");
-    }
-    els.folderPicker.value = "";
   });
   els.testForm.addEventListener("submit", saveTest);
   els.closeDialogButton.addEventListener("click", closeDialog);
@@ -852,11 +925,7 @@ async function init() {
   try {
     const initial = window.__INITIAL_STATE__;
     if (initial) {
-      state.tests = initial.tests || [];
-      state.runs = initial.runs || [];
-      if (initial.defaultHistoryPath) {
-        els.historyPathInput.value = initial.defaultHistoryPath;
-      }
+      applyState(initial);
       els.connectionState.textContent = "就绪";
     } else {
       await refresh();

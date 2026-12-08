@@ -1,24 +1,19 @@
 package server
 
 import (
-	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"cache-hit-rate-auditor/internal/audit"
 )
 
 func (s *Store) RunHistoryAudit(request HistoryRequest) (RunRecord, error) {
-	path := strings.TrimSpace(request.Path)
-	if path == "" {
-		path = defaultHistoryPath()
-	}
+	path := s.historyAuditPath(request.Path)
 	started := time.Now()
 	record := RunRecord{
 		ID:        time.Now().Format("20060102-150405.000") + "-history-" + shortID(),
 		TestID:    "__history__",
 		TestName:  "全部历史缓存命中率",
+		Target:    path,
 		StartedAt: started.UnixMilli(),
 		Status:    "error",
 	}
@@ -45,20 +40,4 @@ func (s *Store) RunHistoryAudit(request HistoryRequest) (RunRecord, error) {
 		return record, err
 	}
 	return record, nil
-}
-
-func defaultHistoryPath() string {
-	if value := strings.TrimSpace(os.Getenv("CUTEJ_CHATS_DIR")); value != "" {
-		return value
-	}
-	home, err := os.UserHomeDir()
-	if err == nil {
-		for _, name := range []string{".cutej56", ".cutej", ".cutej_dev", ".cutej_prod", ".cutej1"} {
-			candidate := filepath.Join(home, name, "chats")
-			if info, err := os.Stat(candidate); err == nil && info.IsDir() {
-				return candidate
-			}
-		}
-	}
-	return filepath.Join(home, ".cutej", "chats")
 }

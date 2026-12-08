@@ -14,7 +14,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -84,18 +83,21 @@ func (s *Store) RunLiveProbe(request LiveRequest) (RunRecord, error) {
 		return record, err
 	}
 	go func() {
-		rates := s.cumulativeHitRates()
+		rates, source := s.cumulativeHitRates()
+		home := s.cuteJHome()
+		base := s.platformBase()
 		partial := &LiveReport{
-			PlatformBase: defaultPlatformBase,
-			ChatMode:     chatMode,
-			Message:      message,
-			StartedAt:    time.Now().UnixMilli(),
-			Models:       []LiveModelResult{},
+			PlatformBase:     base,
+			ChatMode:         chatMode,
+			Message:          message,
+			CumulativeSource: source,
+			StartedAt:        time.Now().UnixMilli(),
+			Models:           []LiveModelResult{},
 		}
 		updatePartial := func(total int, result LiveModelResult) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
-			if rate, ok := rates[result.ModelKey]; ok {
+			if rate, ok := rates[strings.ToLower(strings.TrimSpace(result.ModelKey))]; ok {
 				result.CumulativeHitRate = rate
 				result.CumulativePresent = true
 			}
@@ -122,12 +124,13 @@ func (s *Store) RunLiveProbe(request LiveRequest) (RunRecord, error) {
 			s.updateRunLive(record.ID, partial, "running", "")
 			_ = s.saveRuns()
 		}
-		report, err := runLiveProbe(s.root, message, request.Only, chatMode, chatToken, updatePartial)
+		report, err := runLiveProbe(home, base, message, request.Only, chatMode, chatToken, updatePartial)
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if report != nil {
+			report.CumulativeSource = source
 			for index := range report.Models {
-				if rate, ok := rates[report.Models[index].ModelKey]; ok {
+				if rate, ok := rates[strings.ToLower(strings.TrimSpace(report.Models[index].ModelKey))]; ok {
 					report.Models[index].CumulativeHitRate = rate
 					report.Models[index].CumulativePresent = true
 				}
@@ -145,21 +148,51 @@ func (s *Store) RunLiveProbe(request LiveRequest) (RunRecord, error) {
 	return record, nil
 }
 
-func (s *Store) cumulativeHitRates() map[string]float64 {
+// cumulativeHitRates 选取与当前历史审计目录一致、且有模型数据的那次历史审计作为累计命中率来源；
+// 若没有匹配的历史审计，则回退到最近一次有数据的历史审计，并标记 matched=false。
+func (s *Store) cumulativeHitRates() (map[string]float64, *CumulativeSource) {
+	currentPath := s.historyAuditPath("")
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	var fallback map[string]float64
+	var fallbackSource *CumulativeSource
 	for index := len(s.runs) - 1; index >= 0; index-- {
 		run := s.runs[index]
-		if run.TestID != "__history__" || run.Report == nil {
+		if run.TestID != "__history__" || run.Report == nil || len(run.Report.Models) == 0 {
 			continue
 		}
-		out := map[string]float64{}
+		rates := map[string]float64{}
+		count := 0
 		for _, model := range run.Report.Models {
-			out[model.ModelKey] = model.HitRate
+			key := strings.ToLower(strings.TrimSpace(model.ModelKey))
+			if key == "" || key == "unknown" {
+				continue
+			}
+			rates[key] = model.HitRate
+			count++
 		}
-		return out
+		if count == 0 {
+			continue
+		}
+		source := &CumulativeSource{
+			RunID:      run.ID,
+			Path:       run.Target,
+			FinishedAt: run.FinishedAt,
+			Models:     count,
+		}
+		if run.Target != "" && run.Target == currentPath {
+			source.Matched = true
+			return rates, source
+		}
+		if fallback == nil {
+			fallback = rates
+			fallbackSource = source
+		}
 	}
-	return map[string]float64{}
+	if fallback != nil {
+		return fallback, fallbackSource
+	}
+	return map[string]float64{}, nil
 }
 
 func (s *Store) updateRunLive(id string, live *LiveReport, status, errorMessage string) {
@@ -182,12 +215,11 @@ func errString(err error) string {
 	return err.Error()
 }
 
-func runLiveProbe(root, message string, only []string, chatMode, chatToken string, progress func(total int, result LiveModelResult)) (*LiveReport, error) {
-	token, err := loadLocalJWT(localCuteJHome(root))
+func runLiveProbe(home, base, message string, only []string, chatMode, chatToken string, progress func(total int, result LiveModelResult)) (*LiveReport, error) {
+	token, err := loadLocalJWT(home)
 	if err != nil {
 		return nil, err
 	}
-	base := defaultPlatformBase
 	models, err := fetchModelOptions(base, token)
 	if err != nil {
 		return nil, err
@@ -250,29 +282,6 @@ func containsString(values []string, target string) bool {
 		}
 	}
 	return false
-}
-
-func localCuteJHome(root string) string {
-	if value := strings.TrimSpace(os.Getenv("CUTEJ_HOME")); value != "" {
-		return value
-	}
-	home, err := os.UserHomeDir()
-	if err == nil {
-		candidates := []string{
-			filepath.Join(home, ".cutej"),
-			filepath.Join(home, ".cutej56"),
-			filepath.Join(home, ".cutej_dev"),
-		}
-		for _, candidate := range candidates {
-			if fileExists(filepath.Join(candidate, ".desktop", "secrets", "local-jwt", "identity.json")) {
-				return candidate
-			}
-		}
-		if home != "" {
-			return filepath.Join(home, ".cutej")
-		}
-	}
-	return root
 }
 
 func fileExists(path string) bool {
@@ -412,15 +421,15 @@ func liveUsageFromMap(usage map[string]any) LiveUsage {
 }
 
 func loadLocalJWT(root string) (string, error) {
-	identityPath := filepath.Join(root, ".desktop", "secrets", "local-jwt", "identity.json")
-	profilePath := filepath.Join(root, ".desktop", "state", "desktop", "local-jwt", "profile.json")
+	identityPath := jwtIdentityPath(root)
+	profilePath := jwtProfilePath(root)
 	identityData, err := os.ReadFile(identityPath)
 	if err != nil {
-		return "", fmt.Errorf("read local jwt identity: %w", err)
+		return "", fmt.Errorf("数据目录 %s 缺少本地凭据 identity.json：%w", root, err)
 	}
 	profileData, err := os.ReadFile(profilePath)
 	if err != nil {
-		return "", fmt.Errorf("read local jwt profile: %w", err)
+		return "", fmt.Errorf("数据目录 %s 缺少本地凭据 profile.json：%w", root, err)
 	}
 	var identity desktopJWTIdentity
 	if err := json.Unmarshal(identityData, &identity); err != nil {

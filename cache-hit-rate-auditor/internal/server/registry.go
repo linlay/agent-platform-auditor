@@ -191,9 +191,11 @@ func loadModelRegistry(home string) ([]ModelInfo, RegistryMeta) {
 }
 
 // ModelOptions 合并平台 /api/model-options 与 registries/models/*.yml：
-// 平台接口决定当前可用的聊天模型，yml 提供名称、供应商、协议、限额与价格等元数据。
+// 平台接口决定可用模型，yml 提供名称、供应商、协议、限额与价格等元数据；
+// 只存在于 yml、平台未提供的模型不再展示。
 func (s *Store) ModelOptions() ModelOptionsResponse {
-	home := localCuteJHome(s.root)
+	home := s.cuteJHome()
+	base := s.platformBase()
 	registry, meta := loadModelRegistry(home)
 	byKey := make(map[string]ModelInfo, len(registry))
 	for _, model := range registry {
@@ -207,7 +209,7 @@ func (s *Store) ModelOptions() ModelOptionsResponse {
 	}
 	var platform []modelOption
 	if tokenErr == nil {
-		options, err := fetchModelOptions(defaultPlatformBase, token)
+		options, err := fetchModelOptions(base, token)
 		if err != nil {
 			response.PlatformError = err.Error()
 		} else {
@@ -232,14 +234,6 @@ func (s *Store) ModelOptions() ModelOptionsResponse {
 			}
 		}
 		response.Models = append(response.Models, info)
-	}
-	for _, model := range registry {
-		if seen[model.Key] || !model.isChatModel() {
-			continue
-		}
-		model.Source = "yml"
-		model.PlatformAvailable = false
-		response.Models = append(response.Models, model)
 	}
 	return response
 }

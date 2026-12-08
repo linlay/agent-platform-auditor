@@ -3,7 +3,6 @@ package server
 import (
 	"encoding/json"
 	"fmt"
-	htmlpkg "html"
 	"log"
 	"net/http"
 	"os"
@@ -109,6 +108,36 @@ func Serve(root, addr string) error {
 		}
 		writeJSON(writer, http.StatusOK, store.ModelOptions())
 	})
+	mux.HandleFunc("/api/fs/pick", func(writer http.ResponseWriter, request *http.Request) {
+		if request.Method != http.MethodPost {
+			http.Error(writer, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		var body struct {
+			Prompt string `json:"prompt,omitempty"`
+		}
+		_ = json.NewDecoder(request.Body).Decode(&body)
+		writeJSON(writer, http.StatusOK, PickDirectory(body.Prompt))
+	})
+	mux.HandleFunc("/api/settings", func(writer http.ResponseWriter, request *http.Request) {
+		switch request.Method {
+		case http.MethodGet:
+			writeJSON(writer, http.StatusOK, store.State())
+		case http.MethodPost:
+			var body Settings
+			if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+				writeError(writer, http.StatusBadRequest, err.Error())
+				return
+			}
+			if err := store.SaveSettings(body); err != nil {
+				writeError(writer, http.StatusBadRequest, err.Error())
+				return
+			}
+			writeJSON(writer, http.StatusOK, store.State())
+		default:
+			http.Error(writer, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
 	mux.HandleFunc("/api/runs/export/", func(writer http.ResponseWriter, request *http.Request) {
 		if request.Method != http.MethodGet {
 			http.Error(writer, "method not allowed", http.StatusMethodNotAllowed)
@@ -158,9 +187,7 @@ func Serve(root, addr string) error {
 			return
 		}
 		stateJSON, _ := json.Marshal(store.State())
-		defaultPath := htmlpkg.EscapeString(store.State().DefaultHistoryPath)
 		rendered := strings.Replace(string(raw), "<!--INITIAL_STATE-->", "<script>window.__INITIAL_STATE__="+string(stateJSON)+";</script>", 1)
-		rendered = strings.Replace(rendered, `id="historyPathInput" type="text"`, `id="historyPathInput" type="text" value="`+defaultPath+`"`, 1)
 		appJSPath := filepath.Join(store.root, "web", "app.js")
 		appJS, appErr := os.ReadFile(appJSPath)
 		if appErr == nil {
