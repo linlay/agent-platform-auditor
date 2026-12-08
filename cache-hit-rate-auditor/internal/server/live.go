@@ -67,6 +67,7 @@ func (s *Store) RunLiveProbe(request LiveRequest) (RunRecord, error) {
 		message = defaultLiveMessage
 	}
 	chatMode := normalizeChatMode(request.ChatMode)
+	efforts := normalizeEfforts(request.ReasoningEfforts)
 	chatToken := shortID()
 	started := time.Now()
 	record := RunRecord{
@@ -97,7 +98,7 @@ func (s *Store) RunLiveProbe(request LiveRequest) (RunRecord, error) {
 		updatePartial := func(total int, result LiveModelResult) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
-			if rate, ok := rates[strings.ToLower(strings.TrimSpace(result.ModelKey))]; ok {
+			if rate, ok := lookupCumulative(rates, result.ModelKey, result.ReasoningEffort); ok {
 				result.CumulativeHitRate = rate
 				result.CumulativePresent = true
 			}
@@ -124,13 +125,13 @@ func (s *Store) RunLiveProbe(request LiveRequest) (RunRecord, error) {
 			s.updateRunLive(record.ID, partial, "running", "")
 			_ = s.saveRuns()
 		}
-		report, err := runLiveProbe(home, base, message, request.Only, chatMode, chatToken, updatePartial)
+		report, err := runLiveProbe(home, base, message, request.Only, chatMode, chatToken, efforts, updatePartial)
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if report != nil {
 			report.CumulativeSource = source
 			for index := range report.Models {
-				if rate, ok := rates[strings.ToLower(strings.TrimSpace(report.Models[index].ModelKey))]; ok {
+				if rate, ok := lookupCumulative(rates, report.Models[index].ModelKey, report.Models[index].ReasoningEffort); ok {
 					report.Models[index].CumulativeHitRate = rate
 					report.Models[index].CumulativePresent = true
 				}
@@ -168,7 +169,7 @@ func (s *Store) cumulativeHitRates() (map[string]float64, *CumulativeSource) {
 			if key == "" || key == "unknown" {
 				continue
 			}
-			rates[key] = model.HitRate
+			rates[cumulativeKey(key, model.ReasoningEffort)] = model.HitRate
 			count++
 		}
 		if count == 0 {
@@ -215,7 +216,50 @@ func errString(err error) string {
 	return err.Error()
 }
 
-func runLiveProbe(home, base, message string, only []string, chatMode, chatToken string, progress func(total int, result LiveModelResult)) (*LiveReport, error) {
+// defaultReasoningEfforts 是平台支持的思考强度；实时探测会对每个模型的全部强度各跑一轮。
+var defaultReasoningEfforts = []string{"NONE", "LOW", "MEDIUM", "HIGH", "XHIGH", "MAX"}
+
+// liveProbeConcurrency 控制同时进行的探测数量；超过 15 并发容易触发平台 database is locked (SQLITE_BUSY)。
+const liveProbeConcurrency = 15
+
+func normalizeEfforts(values []string) []string {
+	if len(values) == 0 {
+		out := make([]string, len(defaultReasoningEfforts))
+		copy(out, defaultReasoningEfforts)
+		return out
+	}
+	seen := map[string]bool{}
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		effort := strings.ToUpper(strings.TrimSpace(value))
+		if effort == "" || seen[effort] {
+			continue
+		}
+		seen[effort] = true
+		out = append(out, effort)
+	}
+	if len(out) == 0 {
+		out = append(out, defaultReasoningEfforts...)
+	}
+	return out
+}
+
+func cumulativeKey(modelKey, effort string) string {
+	return strings.ToLower(strings.TrimSpace(modelKey)) + "\x00" + strings.ToUpper(strings.TrimSpace(effort))
+}
+
+// lookupCumulative 先按“模型+思考强度”匹配历史；旧数据没有强度时回退到模型级汇总。
+func lookupCumulative(rates map[string]float64, modelKey, effort string) (float64, bool) {
+	if rate, ok := rates[cumulativeKey(modelKey, effort)]; ok {
+		return rate, true
+	}
+	if rate, ok := rates[cumulativeKey(modelKey, "")]; ok {
+		return rate, true
+	}
+	return 0, false
+}
+
+func runLiveProbe(home, base, message string, only []string, chatMode, chatToken string, efforts []string, progress func(total int, result LiveModelResult)) (*LiveReport, error) {
 	token, err := loadLocalJWT(home)
 	if err != nil {
 		return nil, err
@@ -237,19 +281,29 @@ func runLiveProbe(home, base, message string, only []string, chatMode, chatToken
 			selected = append(selected, model)
 		}
 	}
-	results := make([]LiveModelResult, len(selected))
+	results := make([]LiveModelResult, 0, len(selected)*len(efforts))
 	client := &http.Client{Timeout: 10 * time.Minute}
+	total := len(selected) * len(efforts)
+	// 限制并发，避免同时打到平台数据库触发 SQLITE_BUSY。
+	slots := make(chan struct{}, liveProbeConcurrency)
 	var wg sync.WaitGroup
-	for index, model := range selected {
-		wg.Add(1)
-		go func(index int, model modelOption) {
-			defer wg.Done()
-			result := probeModelWithClient(client, base, token, model, message, chatMode, chatToken)
-			results[index] = result
-			if progress != nil {
-				progress(len(selected), result)
-			}
-		}(index, model)
+	var mu sync.Mutex
+	for _, model := range selected {
+		for _, effort := range efforts {
+			wg.Add(1)
+			go func(model modelOption, effort string) {
+				defer wg.Done()
+				slots <- struct{}{}
+				result := probeModelWithClient(client, base, token, model, message, chatMode, chatToken, effort)
+				<-slots
+				mu.Lock()
+				results = append(results, result)
+				mu.Unlock()
+				if progress != nil {
+					progress(total, result)
+				}
+			}(model, effort)
+		}
 	}
 	wg.Wait()
 	report.Models = results
@@ -264,12 +318,12 @@ func runLiveProbe(home, base, message string, only []string, chatMode, chatToken
 		}
 	}
 	report.Summary.Models = len(report.Models)
-	var total float64
+	var average float64
 	for _, model := range report.Models {
-		total += model.HitRate
+		average += model.HitRate
 	}
 	if len(report.Models) > 0 {
-		report.Summary.AverageHitRate = total / float64(len(report.Models))
+		report.Summary.AverageHitRate = average / float64(len(report.Models))
 	}
 	report.FinishedAt = time.Now().UnixMilli()
 	return report, nil
@@ -323,20 +377,20 @@ func fetchModelOptions(base, token string) ([]modelOption, error) {
 	return envelope.Data.Models, nil
 }
 
-func probeModel(base, token string, model modelOption, message, chatMode, chatToken string) LiveModelResult {
-	return probeModelWithClient(&http.Client{Timeout: 10 * time.Minute}, base, token, model, message, chatMode, chatToken)
+func probeModel(base, token string, model modelOption, message, chatMode, chatToken, effort string) LiveModelResult {
+	return probeModelWithClient(&http.Client{Timeout: 10 * time.Minute}, base, token, model, message, chatMode, chatToken, effort)
 }
 
-func probeModelWithClient(client *http.Client, base, token string, model modelOption, message, chatMode, chatToken string) LiveModelResult {
-	chatID := liveChatID(model.Key, normalizeChatMode(chatMode), chatToken)
-	result := LiveModelResult{ModelKey: model.Key, ChatID: chatID, Status: "error"}
-	fullMessage := fmt.Sprintf("【%s】%s", model.Key, message)
-	first, err := queryModel(client, base, token, model.Key, chatID, fullMessage)
+func probeModelWithClient(client *http.Client, base, token string, model modelOption, message, chatMode, chatToken, effort string) LiveModelResult {
+	chatID := liveChatID(model.Key+"@"+effort, normalizeChatMode(chatMode), chatToken)
+	result := LiveModelResult{ModelKey: model.Key, ReasoningEffort: effort, ChatID: chatID, Status: "error"}
+	fullMessage := fmt.Sprintf("【%s/%s】%s", model.Key, effort, message)
+	first, err := queryModel(client, base, token, model.Key, effort, chatID, fullMessage)
 	if err != nil {
 		result.Error = err.Error()
 		return result
 	}
-	second, err := queryModel(client, base, token, model.Key, chatID, fullMessage)
+	second, err := queryModel(client, base, token, model.Key, effort, chatID, fullMessage)
 	if err != nil {
 		result.Error = err.Error()
 		return result
@@ -354,7 +408,7 @@ func probeModelWithClient(client *http.Client, base, token string, model modelOp
 	return result
 }
 
-func queryModel(client *http.Client, base, token, modelKey, chatID, message string) (LiveUsage, error) {
+func queryModel(client *http.Client, base, token, modelKey, effort, chatID, message string) (LiveUsage, error) {
 	payload := map[string]any{
 		"agentKey":     "cutej",
 		"chatId":       chatID,
@@ -363,7 +417,7 @@ func queryModel(client *http.Client, base, token, modelKey, chatID, message stri
 		"includeUsage": true,
 		"model": map[string]any{
 			"key":             modelKey,
-			"reasoningEffort": "NONE",
+			"reasoningEffort": effort,
 		},
 	}
 	body, err := json.Marshal(payload)

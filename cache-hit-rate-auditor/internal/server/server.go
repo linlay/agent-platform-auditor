@@ -153,10 +153,22 @@ func Serve(root, addr string) error {
 			writeError(writer, http.StatusNotFound, "run not found")
 			return
 		}
-		writer.Header().Set("Content-Type", "application/json; charset=utf-8")
-		writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s.json", id))
+		if request.URL.Query().Get("format") == "json" {
+			writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+			writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s.json", id))
+			writer.WriteHeader(http.StatusOK)
+			_ = json.NewEncoder(writer).Encode(record)
+			return
+		}
+		page, err := RenderRunHTML(record)
+		if err != nil {
+			writeError(writer, http.StatusInternalServerError, err.Error())
+			return
+		}
+		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+		writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s.html", id))
 		writer.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(writer).Encode(record)
+		_, _ = writer.Write([]byte(page))
 	})
 	mux.HandleFunc("/api/runs/", func(writer http.ResponseWriter, request *http.Request) {
 		if request.Method != http.MethodGet {

@@ -90,6 +90,7 @@ type ModelCall struct {
 
 type ModelSummary struct {
 	ModelKey        string  `json:"modelKey"`
+	ReasoningEffort string  `json:"reasoningEffort,omitempty"`
 	Calls           int     `json:"calls"`
 	UsageCalls      int     `json:"usageCalls"`
 	PromptTokens    int     `json:"promptTokens"`

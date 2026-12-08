@@ -1,4 +1,24 @@
 const DEFAULT_LIVE_MESSAGE = "测试缓存，不需要回答，直接给结果 OK";
+const LIVE_REASONING_EFFORTS = ["NONE", "LOW", "MEDIUM", "HIGH", "XHIGH", "MAX"];
+const EFFORT_LABELS = {
+  NONE: "无",
+  MINIMAL: "极低",
+  LOW: "低",
+  MEDIUM: "中",
+  HIGH: "高",
+  XHIGH: "超高",
+  MAX: "最高",
+};
+
+function effortLabel(effort) {
+  const key = String(effort || "").toUpperCase();
+  if (!key) return "默认";
+  return EFFORT_LABELS[key] || effort;
+}
+
+function effortOptionsText() {
+  return LIVE_REASONING_EFFORTS.map((effort) => `${effortLabel(effort)}（${effort}）`).join(" / ");
+}
 
 const state = {
   tests: [],
@@ -223,6 +243,10 @@ function renderTests() {
   metaLine.className = "model-meta-line muted";
   metaLine.textContent = modelMetaText();
   liveRow.appendChild(metaLine);
+  const effortLine = document.createElement("div");
+  effortLine.className = "model-meta-line muted";
+  effortLine.textContent = `思考强度：${effortOptionsText()} · 每个模型逐一问答，报告按“模型 + 思考强度”分行`;
+  liveRow.appendChild(effortLine);
   renderLiveModelCheckboxes(modelBox);
   els.testList.appendChild(liveRow);
   els.liveEnabled = liveCheckbox;
@@ -406,7 +430,7 @@ function renderRun(run) {
     setLiveSummary(run);
     const models = run.live.models || [];
     renderLiveModels(models);
-    const selectedModel = models.find((model) => model.modelKey === state.selectedLiveModelKey);
+    const selectedModel = models.find((model) => liveRowKey(model) === state.selectedLiveModelKey);
     if (selectedModel) {
       renderLiveModelDetail(selectedModel);
     } else {
@@ -442,13 +466,17 @@ function renderLiveModels(models) {
   const filtered = models.filter((model) => {
     if (state.liveFilter !== "all" && model.status !== state.liveFilter) return false;
     const needle = state.liveSearch.trim().toLowerCase();
-    if (needle && !model.modelKey.toLowerCase().includes(needle)) return false;
+    if (needle) {
+      const haystack = `${model.modelKey} ${model.reasoningEffort || ""} ${effortLabel(model.reasoningEffort)}`.toLowerCase();
+      if (!haystack.includes(needle)) return false;
+    }
     return true;
   });
   els.liveResultCount.textContent = `${filtered.length}/${models.length} 条`;
   const rows = filtered.map((model) => `
-    <tr class="clickable-row ${model.modelKey === state.selectedLiveModelKey ? "selected" : ""}" data-model-key="${escapeHtml(model.modelKey)}">
+    <tr class="clickable-row ${liveRowKey(model) === state.selectedLiveModelKey ? "selected" : ""}" data-model-key="${escapeHtml(liveRowKey(model))}">
       <td>${escapeHtml(model.modelKey)}</td>
+      <td>${escapeHtml(effortLabel(model.reasoningEffort))}</td>
       <td>${statusPill(model.status)}</td>
       <td>${model.second?.present ? model.second.cacheHitTokens : "—"}</td>
       <td>${model.second?.present ? model.second.promptTokens : "—"}</td>
@@ -462,12 +490,12 @@ function renderLiveModels(models) {
     const time = formatTime(source.finishedAt);
     const path = source.path || "未知目录";
     sourceNote = source.matched
-      ? `<p class="muted small-note">累计命中率来自历史审计 ${escapeHtml(time)} · ${escapeHtml(path)}（${source.models} 个模型）</p>`
+      ? `<p class="muted small-note">累计命中率来自历史审计 ${escapeHtml(time)} · ${escapeHtml(path)}（${source.models} 条模型×思考强度记录）</p>`
       : `<p class="muted small-note">⚠ 累计命中率来自 ${escapeHtml(time)} 的历史审计，目录 ${escapeHtml(path)} 与当前历史审计目录不一致，请重新运行历史审计。</p>`;
   }
   els.runModels.innerHTML = `
     <table>
-      <thead><tr><th>模型</th><th>状态</th><th>命中</th><th>Prompt</th><th>最新命中率</th><th>累计命中率</th></tr></thead>
+      <thead><tr><th>模型</th><th>思考强度</th><th>状态</th><th>命中</th><th>Prompt</th><th>最新命中率</th><th>累计命中率</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     ${sourceNote}`;
@@ -502,8 +530,13 @@ function renderLiveFindings(models, running = false) {
     </table>`;
 }
 
+function liveRowKey(model) {
+  return `${model.modelKey}@${model.reasoningEffort || ""}`;
+}
+
 function renderLiveModelDetail(model) {
-  els.findingsPanelTitle.textContent = model.modelKey;
+  const effort = effortLabel(model.reasoningEffort);
+  els.findingsPanelTitle.textContent = `${model.modelKey} · ${effort}`;
   const first = model.first || {};
   const second = model.second || {};
   const run = selectedRun();
@@ -513,6 +546,10 @@ function renderLiveModelDetail(model) {
       <div class="detail-block">
         <span>状态</span>
         <strong>${statusPill(model.status)}</strong>
+      </div>
+      <div class="detail-block">
+        <span>思考强度</span>
+        <strong>${escapeHtml(effort)}</strong>
       </div>
       <div class="detail-block">
         <span>对话方式</span>
@@ -585,6 +622,7 @@ function renderModels(models) {
   const rows = filtered.map((model) => `
     <tr>
       <td>${escapeHtml(model.modelKey)}</td>
+      <td>${escapeHtml(effortLabel(model.reasoningEffort))}</td>
       <td>${model.calls}</td>
       <td>${model.promptTokens}</td>
       <td>${model.cacheHitTokens}</td>
@@ -593,7 +631,7 @@ function renderModels(models) {
   `).join("");
   els.runModels.innerHTML = `
     <table>
-      <thead><tr><th>模型</th><th>调用次数</th><th>Prompt</th><th>命中</th><th>命中率</th></tr></thead>
+      <thead><tr><th>模型</th><th>思考强度</th><th>调用次数</th><th>Prompt</th><th>命中</th><th>命中率</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }
@@ -841,7 +879,7 @@ function exportCurrentReport() {
   if (!run) return;
   const link = document.createElement("a");
   link.href = `/api/runs/export/${encodeURIComponent(run.id)}`;
-  link.download = `${run.id}.json`;
+  link.download = `${run.id}.html`;
   document.body.appendChild(link);
   link.click();
   link.remove();

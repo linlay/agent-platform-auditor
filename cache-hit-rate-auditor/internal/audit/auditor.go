@@ -41,7 +41,7 @@ func Run(files []string) *Report {
 			if call.Usage.Present {
 				report.Summary.UsageCalls++
 			}
-			summary := ensureModelSummary(modelIndex, call.ModelKey)
+			summary := ensureModelSummary(modelIndex, call.ModelKey, call.ReasoningEffort)
 			summary.Calls++
 			if call.Usage.Present {
 				summary.UsageCalls++
@@ -75,18 +75,22 @@ func Run(files []string) *Report {
 		report.Models = append(report.Models, *summary)
 	}
 	sort.Slice(report.Models, func(i, j int) bool {
-		return report.Models[i].ModelKey < report.Models[j].ModelKey
+		if report.Models[i].ModelKey != report.Models[j].ModelKey {
+			return report.Models[i].ModelKey < report.Models[j].ModelKey
+		}
+		return report.Models[i].ReasoningEffort < report.Models[j].ReasoningEffort
 	})
 	report.Summary.Models = len(report.Models)
 	report.Status = reportStatus(report.Summary)
 	return report
 }
 
-func ensureModelSummary(index map[string]*ModelSummary, key string) *ModelSummary {
-	if index[key] == nil {
-		index[key] = &ModelSummary{ModelKey: key}
+func ensureModelSummary(index map[string]*ModelSummary, key, effort string) *ModelSummary {
+	indexKey := key + "\x00" + effort
+	if index[indexKey] == nil {
+		index[indexKey] = &ModelSummary{ModelKey: key, ReasoningEffort: effort}
 	}
-	return index[key]
+	return index[indexKey]
 }
 
 func auditCall(call *ModelCall, state *replayState) []Finding {
@@ -210,8 +214,12 @@ func PrintHumanReport(writer io.Writer, report *Report) {
 		report.Summary.Errors, report.Summary.Warnings, report.Summary.Infos, report.Status)
 	fmt.Fprintln(writer, "Models")
 	for _, model := range report.Models {
-		fmt.Fprintf(writer, "  %-32s calls=%d prompt=%d hit=%d miss=%d rate=%.1f%% findings=%d\n",
-			model.ModelKey, model.Calls, model.PromptTokens, model.CacheHitTokens, model.CacheMissTokens,
+		effort := model.ReasoningEffort
+		if effort == "" {
+			effort = "-"
+		}
+		fmt.Fprintf(writer, "  %-32s effort=%-7s calls=%d prompt=%d hit=%d miss=%d rate=%.1f%% findings=%d\n",
+			model.ModelKey, effort, model.Calls, model.PromptTokens, model.CacheHitTokens, model.CacheMissTokens,
 			model.HitRate*100, model.Findings)
 	}
 	if len(report.Findings) == 0 {

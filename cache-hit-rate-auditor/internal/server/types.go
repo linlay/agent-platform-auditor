@@ -47,9 +47,10 @@ type RunRequest struct {
 }
 
 type LiveRequest struct {
-	Message  string   `json:"message,omitempty"`
-	Only     []string `json:"only,omitempty"`
-	ChatMode string   `json:"chatMode,omitempty"`
+	Message          string   `json:"message,omitempty"`
+	Only             []string `json:"only,omitempty"`
+	ChatMode         string   `json:"chatMode,omitempty"`
+	ReasoningEfforts []string `json:"reasoningEfforts,omitempty"`
 }
 
 type HistoryRequest struct {
@@ -78,6 +79,7 @@ type CumulativeSource struct {
 
 type LiveModelResult struct {
 	ModelKey          string    `json:"modelKey"`
+	ReasoningEffort   string    `json:"reasoningEffort,omitempty"`
 	ChatID            string    `json:"chatId,omitempty"`
 	Status            string    `json:"status"`
 	First             LiveUsage `json:"first"`
