@@ -1,0 +1,24 @@
+{
+  "tests": [
+    {
+      "id": "basic-pass",
+      "name": "缓存命中数值一致",
+      "target": "fixtures/basic-pass.jsonl",
+      "enabled": true,
+      "expect": {
+        "status": "passed",
+        "minModels": 1
+      }
+    },
+    {
+      "id": "hit-exceeds-prompt",
+      "name": "命中超过 prompt tokens",
+      "target": "fixtures/hit-exceeds-prompt.jsonl",
+      "enabled": true,
+      "expect": {
+        "status": "failed",
+        "minModels": 1
+      }
+    }
+  ]
+}

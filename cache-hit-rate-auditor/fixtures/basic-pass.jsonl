@@ -1,0 +1,2 @@
+{"chatId":"fixture-basic-pass","runId":"run-1","updatedAt":1000,"_type":"query","system":{"cacheKey":"react:main","fingerprint":"sha256:fixture","systemMessage":{"role":"system","content":"You are a test auditor"},"tools":[]},"messages":[{"role":"user","content":"hello"}]}
+{"chatId":"fixture-basic-pass","runId":"run-1","updatedAt":1001,"_type":"react","seq":1,"messages":[{"role":"assistant","content":"ok"}],"usage":{"promptTokens":10,"promptTokensDetails":{"cacheHitTokens":4,"cacheMissTokens":6},"completionTokens":2,"totalTokens":12},"modelKey":"fixture-model"}
