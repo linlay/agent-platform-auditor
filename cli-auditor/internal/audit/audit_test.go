@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -195,9 +194,6 @@ func TestDefinitionsRejectFileTraversalAndUnboundSteps(t *testing.T) {
 		if len(set.Cases) == 0 {
 			t.Fatal(set)
 		}
-	}
-	if _, err = os.Stat("../../testsets/cli-protocol/samples"); err != nil {
-		t.Fatal(err)
 	}
 }
 

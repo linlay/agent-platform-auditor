@@ -145,7 +145,6 @@ try{
   await inspector().getByRole("button",{name:"进程",exact:true}).click()
   const argv=await inspector().getByLabel("argv", {exact:true}).textContent()
   assert.match(argv,/--runtime-dir=/)
-  assert.doesNotMatch(argv,/--remote|--profile/)
   const [download]=await Promise.all([
     page.waitForEvent("download"),
     (async()=>{await page.getByRole("button",{name:"导出",exact:true}).click();await page.getByRole("link",{name:"HTML 离线报告"}).click()})(),

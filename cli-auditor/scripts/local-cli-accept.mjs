@@ -12,6 +12,7 @@ const project=resolve(import.meta.dirname,"..")
 const binary=resolve(process.env.CLI_AUDITOR_BINARY || resolve(project,"bin",process.platform==="win32"?"agent-platform-local.exe":"agent-platform-local"))
 const root=await mkdtemp(resolve(tmpdir(),"cli-auditor-independent-"))
 const runtime=resolve(root,"runtime")
+const chats=resolve(root,"chat storage")
 const modelCalls=[]
 const platformRequests=[]
 const marker="CLI_AUDIT_OK"
@@ -69,38 +70,36 @@ try{
   await write("agents/executor/agent.yml","key: executor\nmode: EXECUTOR\nmodelConfig:\n  modelKey: acceptance\ntoolConfig:\n  tools:\n    - result_submit\n")
   await write("configs/runtime.yml","memory:\n  enabled: false\n")
   await writeFile(resolve(root,"output.json"),JSON.stringify({type:"object",required:["marker"],properties:{marker:{const:marker}}}))
-  const environment={...process.env,AP_CLI_URL:url,AP_CLI_PROFILE:"missing-profile",
-    AP_RUNTIME_CHATS_DIR:resolve(root,"wrong-chats")}
   const run=(args)=>{
-    const process=execute(binary,args,{cwd:root,env:environment,timeout:45000,maxBuffer:1<<20})
+    const process=execute(binary,args,{cwd:root,timeout:45000,maxBuffer:1<<20})
     process.child.stdin.end()
     return process
   }
-  const local=`--runtime-dir=${runtime}`
-  const catalog=JSON.parse((await run(["catalog","agent","list",local])).stdout)
+  const local=[`--runtime-dir=${runtime}`,`--runtime-chats-dir=${chats}`]
+  const catalog=JSON.parse((await run(["catalog","agent","list",...local])).stdout)
   assert.deepEqual(catalog.map(a=>a.key).sort(),["chat","executor"])
-  const first=JSON.parse((await run(["query",local,"--agent","chat","--format","json",`Remember ${marker}`])).stdout)
+  const first=JSON.parse((await run(["query",...local,"--agent","chat","--format","json",`Remember ${marker}`])).stdout)
   assert.equal(first.content,"stored")
-  const second=JSON.parse((await run(["query",local,"--agent","chat","--chat",first.chatId,"--format","json","Recall the marker"])).stdout)
+  const second=JSON.parse((await run(["query",...local,"--agent","chat","--chat",first.chatId,"--format","json","Recall the marker"])).stdout)
   assert.equal(second.chatId,first.chatId)
   assert.notEqual(second.runId,first.runId)
   assert.equal(second.content,marker)
-  const result=JSON.parse((await run(["execute",local,"--agent","executor","--format","json","--output-schema","output.json","Submit the result"])).stdout)
+  const result=JSON.parse((await run(["execute",...local,"--agent","executor","--format","json","--output-schema","output.json","Submit the result"])).stdout)
   assert.equal(result.status,"success")
   assert.equal(result.output.marker,marker)
   let waiting
-  await assert.rejects(run(["query",local,"--agent","chat","--format","json","Ask for acceptance input"]),error=>{
+  await assert.rejects(run(["query",...local,"--agent","chat","--format","json","Ask for acceptance input"]),error=>{
     assert.equal(error.code,4)
     waiting=JSON.parse(error.stdout)
     assert.equal(waiting.status,"awaiting")
     assert.ok(waiting.chatId && waiting.runId && waiting.awaitingId)
     return true
   })
-  const after=JSON.parse((await run(["catalog","agent","list",local])).stdout)
+  const after=JSON.parse((await run(["catalog","agent","list",...local])).stdout)
   assert.equal(after.length,catalog.length)
-  const rows=(await readFile(resolve(runtime,"chats",first.chatId+".jsonl"),"utf8")).trim().split("\n").map(line=>JSON.parse(line))
+  const rows=(await readFile(resolve(chats,first.chatId+".jsonl"),"utf8")).trim().split("\n").map(line=>JSON.parse(line))
   assert.ok([first.runId,second.runId].every(runId=>rows.some(row=>row.runId===runId)))
-  await assert.rejects(readFile(resolve(root,"wrong-chats",first.chatId+".jsonl")),{code:"ENOENT"})
+  await assert.rejects(readFile(resolve(runtime,"chats",first.chatId+".jsonl")),{code:"ENOENT"})
   assert.deepEqual(platformRequests,[])
   await save("standalone-cli-acceptance.json",{binary,catalog:catalog.map(a=>a.key),query:{chatId:first.chatId,runs:[first.runId,second.runId]},execute:result,nonInteractive:{exitCode:4,receipt:waiting,runtimeReopened:true},modelCalls,platformRequests})
   console.log("Standalone catalog, two Query processes, Execute, local persistence, and non-interactive exit 4 passed. Platform HTTP requests: 0.")

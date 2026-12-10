@@ -229,7 +229,7 @@ func validateStep(step Step, files map[string]bool) error {
 		switch flag {
 		case "--editing", "--planning":
 			continue
-		case "--agent", "--chat", "--request-id", "--access-level", "--references", "--skills", "--message", "--model", "--format", "--timeout", "--input", "--profile", "--file", "--input-file", "--output-schema":
+		case "--agent", "--chat", "--request-id", "--access-level", "--references", "--skills", "--message", "--model", "--format", "--timeout", "--input", "--file", "--input-file", "--output-schema":
 		default:
 			return fmt.Errorf("unrecognized option %s", flag)
 		}
@@ -239,9 +239,6 @@ func validateStep(step Step, files map[string]bool) error {
 			}
 			i++
 			value = list[i]
-		}
-		if flag == "--profile" && !(step.Fixture == "profile" && value == "cli-auditor-fixture") {
-			return fmt.Errorf("connection profile must be configured on the server")
 		}
 		switch flag {
 		case "--file":

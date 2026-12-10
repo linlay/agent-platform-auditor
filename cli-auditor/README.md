@@ -4,7 +4,7 @@
 
 ## 启动
 
-需要 Go 1.26、Node.js 22.22+ 和支持 `--runtime-dir` 的 Platform CLI。
+需要 Go 1.26、Node.js 22.22+ 和支持 `--runtime-dir` 的 Platform CLI。独立 CLI 验收还会用 `--runtime-chats-dir` 检查会话落盘。
 
 ```sh
 npm ci
